@@ -3764,3 +3764,206 @@ function updateDisplayPollTimers() {
 setInterval(syncDisplayPolls, 1000);
 
 setInterval(updateDisplayPollTimers, 250);
+
+
+/* ========================================
+   만국기 게임 연동
+======================================== */
+
+(() => {
+
+    let flagAccessLoading = false;
+
+    async function updateFlagGameLink() {
+
+        if (flagAccessLoading) return;
+
+        flagAccessLoading = true;
+
+        try {
+
+            const { data, error } =
+                await supabase.rpc('flag_access');
+
+            if (error || !data) return;
+
+            const role = data.role;
+
+            let anchor;
+
+            if (role === 'admin') {
+
+                anchor = document.getElementById(
+                    'gameAdminList'
+                );
+
+            } else if (role === 'display') {
+
+                anchor = document.getElementById(
+                    'runningGameContent'
+                );
+
+            } else {
+
+                anchor = document.getElementById(
+                    'todayGames'
+                );
+
+            }
+
+            if (!anchor) return;
+
+            let panel = document.getElementById(
+                'flagGameLinkPanel'
+            );
+
+            if (!panel) {
+
+                panel = document.createElement('div');
+
+                panel.id = 'flagGameLinkPanel';
+
+                panel.style.cssText = `
+                    padding:16px;
+                    margin:12px 0;
+                    border:1px solid #475569;
+                    border-radius:14px;
+                    background:#172033;
+                    color:#f8fafc;
+                `;
+
+                anchor.before(panel);
+
+            }
+
+            const canJoin = data.can_join;
+            const canReview = data.can_review;
+
+            let buttonText;
+            let message;
+            let enabled = false;
+
+            if (canJoin) {
+
+                enabled = true;
+
+                buttonText = role === 'student'
+                    ? '게임 참여'
+                    : '만국기 실행';
+
+                message = '게임 진행 중';
+
+            } else if (canReview) {
+
+                enabled = true;
+
+                buttonText = '문제 및 답지 확인';
+
+                message = '게임 종료 · 참여 불가';
+
+            } else {
+
+                buttonText = role === 'student'
+                    ? '참여 불가'
+                    : '실행 불가';
+
+                message =
+                    data.game_status === 'running'
+                    && !data.eligible
+
+                    ? '이번 게임 참가 대상이 아닙니다.'
+
+                    : '진행 중인 만국기 게임이 없습니다.';
+
+            }
+
+            const signature = JSON.stringify([
+                buttonText,
+                message,
+                enabled
+            ]);
+
+            if (
+                panel.dataset.signature === signature
+            ) return;
+
+            panel.dataset.signature = signature;
+
+            panel.innerHTML = `
+                <div style="
+                    font-size:18px;
+                    font-weight:bold;
+                    margin-bottom:8px;
+                ">
+                    만국기 기억력 게임
+                </div>
+
+                <div style="
+                    font-size:13px;
+                    color:#94a3b8;
+                    margin-bottom:12px;
+                ">
+                    ${message}
+                </div>
+
+                <button
+                    type="button"
+                    id="flagGameOpenButton"
+                    ${enabled ? '' : 'disabled'}
+                    style="
+                        width:100%;
+                        padding:13px;
+                        border:0;
+                        border-radius:10px;
+                        font-size:16px;
+                        font-weight:bold;
+                        color:white;
+                        background:${
+                            enabled
+                            ? '#2563eb'
+                            : '#475569'
+                        };
+                        opacity:${
+                            enabled ? '1' : '.6'
+                        };
+                    "
+                >
+                    ${buttonText}
+                </button>
+            `;
+
+            const button = document.getElementById(
+                'flagGameOpenButton'
+            );
+
+            if (enabled) {
+
+                button.addEventListener(
+                    'click',
+                    () => {
+                        location.href = 'flags.html';
+                    }
+                );
+
+            }
+
+        } catch (error) {
+
+            console.error(
+                '만국기 연동 오류:',
+                error
+            );
+
+        } finally {
+
+            flagAccessLoading = false;
+
+        }
+
+    }
+
+    setTimeout(updateFlagGameLink, 1000);
+
+    setInterval(updateFlagGameLink, 2000);
+
+})();
