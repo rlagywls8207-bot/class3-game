@@ -5647,3 +5647,374 @@ async function resetSelectedStudentPassword() {
 
 
 setInterval(installPasswordResetButton, 1000);
+
+// ========================================
+// 관리자 작업 기록 조회
+// ========================================
+
+const AUDIT_TABLE_LABELS = {
+
+    students: '학생 정보',
+
+    student_stats: '학생 능력치',
+
+    teams: '팀 정보',
+
+    attendance: '출석',
+
+    games: '게임',
+
+    game_participants: '게임 참가자',
+
+    game_results: '게임 결과',
+
+    point_transactions: '포인트',
+
+    polls: '투표',
+
+    settings: '시즌 설정',
+
+    draw_sessions: '추첨',
+
+    'auth.users': '계정 관리'
+
+};
+
+
+const AUDIT_ACTION_LABELS = {
+
+    INSERT: '등록',
+
+    UPDATE: '변경',
+
+    DELETE: '삭제',
+
+    PASSWORD_RESET: '비밀번호 초기화'
+
+};
+
+
+function installAuditLogButton() {
+
+    if (state.profile?.role !== 'admin') return;
+
+    if (document.getElementById(
+        'openAuditLogButton'
+    )) return;
+
+    const menu = document.querySelector(
+
+        '#page-more .admin-panel'
+
+    );
+
+    if (!menu) return;
+
+    const button = document.createElement(
+        'button'
+    );
+
+    button.id = 'openAuditLogButton';
+
+    button.textContent = '관리자 작업 기록';
+
+    button.addEventListener(
+        'click',
+        openAuditLogs
+    );
+
+    menu.appendChild(button);
+
+}
+
+
+function getAuditLogDialog() {
+
+    let dialog = document.getElementById(
+        'auditLogDialog'
+    );
+
+    if (dialog) return dialog;
+
+    dialog = document.createElement('div');
+
+    dialog.id = 'auditLogDialog';
+
+    dialog.hidden = true;
+
+    dialog.style.cssText = `
+
+        position:fixed;
+        inset:0;
+        z-index:9999;
+        background:#000b;
+        padding:12px;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+
+    `;
+
+    dialog.innerHTML = `
+
+        <div style="
+
+            background:#111827;
+            color:#fff;
+            width:100%;
+            max-width:600px;
+            max-height:90vh;
+            overflow:auto;
+            padding:18px;
+            border-radius:16px;
+
+        ">
+
+            <div class="row between">
+
+                <h2>관리자 작업 기록</h2>
+
+                <button id="closeAuditLogButton">
+
+                    닫기
+
+                </button>
+
+            </div>
+
+            <button
+                id="refreshAuditLogButton"
+                class="full"
+                style="margin:12px 0">
+
+                새로고침
+
+            </button>
+
+            <div id="auditLogContent">
+
+                불러오는 중...
+
+            </div>
+
+        </div>
+
+    `;
+
+    document.body.appendChild(dialog);
+
+    document.getElementById(
+
+        'closeAuditLogButton'
+
+    ).addEventListener('click', () => {
+
+        dialog.hidden = true;
+
+    });
+
+    document.getElementById(
+
+        'refreshAuditLogButton'
+
+    ).addEventListener(
+
+        'click',
+
+        loadAuditLogs
+
+    );
+
+    return dialog;
+
+}
+
+
+async function openAuditLogs() {
+
+    if (state.profile?.role !== 'admin') return;
+
+    const dialog = getAuditLogDialog();
+
+    dialog.hidden = false;
+
+    await loadAuditLogs();
+
+}
+
+
+async function loadAuditLogs() {
+
+    const content = document.getElementById(
+        'auditLogContent'
+    );
+
+    if (!content) return;
+
+    content.textContent = '불러오는 중...';
+
+    try {
+
+        const { data, error } =
+            await supabase
+
+                .from('admin_audit_logs')
+
+                .select('*')
+
+                .order('id', {
+
+                    ascending: false
+
+                })
+
+                .limit(100);
+
+        if (error) throw error;
+
+        if (!data?.length) {
+
+            content.textContent =
+                '아직 작업 기록이 없습니다.';
+
+            return;
+
+        }
+
+        content.innerHTML = `
+
+            <p style="color:#94a3b8;
+                      margin-bottom:12px">
+
+                최근 작업 기록 100건
+
+            </p>
+
+            ${data.map(log => {
+
+                const time =
+                    new Date(log.created_at)
+                    .toLocaleString('ko-KR', {
+
+                        timeZone: 'Asia/Seoul'
+
+                    });
+
+                return `
+
+                    <details style="
+
+                        background:#1e293b;
+                        border-radius:10px;
+                        padding:14px;
+                        margin-bottom:10px;
+
+                    ">
+
+                        <summary style="
+                            cursor:pointer">
+
+                            <strong>
+
+                                ${esc(
+
+                                    AUDIT_TABLE_LABELS[
+                                        log.target_table
+                                    ] ??
+                                    log.target_table
+
+                                )}
+
+                                ·
+
+                                ${esc(
+
+                                    AUDIT_ACTION_LABELS[
+                                        log.action
+                                    ] ??
+                                    log.action
+
+                                )}
+
+                            </strong>
+
+                            <div style="
+
+                                font-size:12px;
+                                color:#94a3b8;
+                                margin-top:7px;
+
+                            ">
+
+                                ${esc(log.actor_name)}
+
+                                ·
+
+                                ${esc(time)}
+
+                            </div>
+
+                        </summary>
+
+                        <p style="margin-top:12px">
+
+                            변경 전
+
+                        </p>
+
+                        <pre style="
+
+                            white-space:pre-wrap;
+                            overflow-wrap:anywhere;
+                            font-size:12px;
+
+                        ">${esc(
+
+                            JSON.stringify(
+                                log.old_data,
+                                null,
+                                2
+                            )
+
+                        )}</pre>
+
+                        <p>변경 후</p>
+
+                        <pre style="
+
+                            white-space:pre-wrap;
+                            overflow-wrap:anywhere;
+                            font-size:12px;
+
+                        ">${esc(
+
+                            JSON.stringify(
+                                log.new_data,
+                                null,
+                                2
+                            )
+
+                        )}</pre>
+
+                    </details>
+
+                `;
+
+            }).join('')}
+
+        `;
+
+    } catch (error) {
+
+        content.textContent =
+
+            '작업 기록 조회 실패: ' +
+
+            error.message;
+
+    }
+
+}
+
+
+setInterval(installAuditLogButton, 1000);
