@@ -2198,6 +2198,14 @@ function renderGames() {
 
                             </button>
 
+                            <button
+    class="danger"
+    data-cancel-game="${game.id}">
+
+    시작 취소
+
+</button>
+
                         ` : ''}
 
                         ${game.status === 'finished' ? `
@@ -2207,6 +2215,12 @@ function renderGames() {
                                 결과 상세
 
                             </button>
+
+                            <button data-correct-game="${game.id}">
+
+    결과 정정
+
+</button>
 
                         ` : ''}
 
@@ -2593,6 +2607,28 @@ function calculateRankPoints(ranks, kind) {
 
 }
 
+async function cancelGame(id) {
+
+    const game = getGame(id);
+
+    if (!game || game.status !== 'running') return;
+
+    if (!confirm(
+        `${game.title}의 시작을 취소할까요?\n` +
+        '참가자 명단이 초기화됩니다.'
+    )) return;
+
+    await rpc('cancel_game', {
+
+        p_game: game.id
+
+    });
+
+    await refresh();
+
+    toast('게임 시작을 취소했습니다.');
+
+}
 
 // ========================================
 // 16. 게임 결과 입력
@@ -2602,7 +2638,10 @@ function openGameFinish(id) {
 
     const game = getGame(id);
 
-    if (!game || game.status !== 'running') return;
+    if (
+    !game ||
+    !['running', 'finished'].includes(game.status)
+) return;
 
     state.selectedGame = game.id;
 
@@ -2618,15 +2657,20 @@ function openGameFinish(id) {
 
     };
 
-    setText('gameFinishTitle', game.title);
+const correcting = game.status === 'finished';
 
-    $('autoCreateMvpPolls').checked =
+setText(
+    'gameFinishTitle',
+    game.title + (correcting ? ' · 결과 정정' : '')
+);
 
-        game.kind === 'point';
+$('autoCreateMvpPolls').checked =
 
-    $('autoCreateMvpPolls').disabled =
+    !correcting && game.kind === 'point';
 
-        game.kind !== 'point';
+$('autoCreateMvpPolls').disabled =
+
+    correcting || game.kind !== 'point';
 
     $('gameFinishRankList').innerHTML =
 
@@ -2782,11 +2826,19 @@ async function finishGame() {
 
             const game = getGame(state.selectedGame);
 
-            if (!game || game.status !== 'running') {
+            if (
+                !game ||
+                !['running', 'finished'].includes(game.status)
+            ) {
 
-                throw new Error('진행 중인 게임이 아닙니다.');
+                throw new Error(
+                    '결과를 저장할 수 없는 게임입니다.'
+                );
 
             }
+
+            const correcting =
+                game.status === 'finished';
 
             const ranks = [1, 2, 3, 4].map(
 
@@ -2796,27 +2848,42 @@ async function finishGame() {
 
             calculateRankPoints(ranks, game.kind);
 
-            if (!confirm(
+            const message = correcting
 
-                '최종 순위를 확정할까요?\n' +
+                ? '게임 결과를 정정할까요?\n' +
+                  '기존 순위 포인트가 다시 계산됩니다.\n' +
+                  'MVP 포인트는 유지됩니다.'
 
-                '확정 후 참여 학생에게 포인트가 지급됩니다.'
+                : '최종 순위를 확정할까요?\n' +
+                  '참여 학생에게 포인트가 지급됩니다.';
 
-            )) return;
+            if (!confirm(message)) return;
 
-            await rpc('finalize_game', {
+            await rpc(
 
-                p_game: game.id,
+                correcting
 
-                p_ranks: ranks
+                    ? 'correct_game_result'
 
-            });
+                    : 'finalize_game',
+
+                {
+
+                    p_game: game.id,
+
+                    p_ranks: ranks
+
+                }
+
+            );
 
             closeDialog('gameFinishDialog');
 
             let pollFailed = false;
 
             if (
+
+                !correcting &&
 
                 game.kind === 'point' &&
 
@@ -2842,7 +2909,15 @@ async function finishGame() {
 
             await refresh();
 
-            toast('게임 결과를 확정했습니다.');
+            toast(
+
+                correcting
+
+                    ? '게임 결과를 정정했습니다.'
+
+                    : '게임 결과를 확정했습니다.'
+
+            );
 
             if (pollFailed) {
 
@@ -4860,6 +4935,28 @@ function bindEvents() {
                 openGameFinish(data.finishGame);
 
             }
+
+            if (data.cancelGame) {
+
+    button.disabled = true;
+
+    try {
+
+        await cancelGame(data.cancelGame);
+
+    } finally {
+
+        button.disabled = false;
+
+    }
+
+}
+
+if (data.correctGame) {
+
+    openGameFinish(data.correctGame);
+
+}
 
             if (data.gameResult) {
 
