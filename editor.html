@@ -1,0 +1,2814 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>3반게임 | 게임 제작</title>
+
+    <link rel="stylesheet" href="./css/style.css">
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: .4;
+            cursor: not-allowed;
+        }
+
+        .editor-loading {
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+        }
+
+        .editor-spinner {
+            width: 34px;
+            height: 34px;
+            border: 3px solid var(--line);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin .8s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+
+        /* ==================================
+           편집기 전체 구조
+        ================================== */
+
+        .editor-app {
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .editor-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 14px 18px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--line);
+        }
+
+        .editor-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .editor-brand-title {
+            font-size: 19px;
+            font-weight: 800;
+        }
+
+        .editor-brand-sub {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 3px;
+        }
+
+        .editor-header-actions {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .save-status {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .save-status.unsaved {
+            color: var(--yellow);
+        }
+
+        .save-status.saved {
+            color: var(--green);
+        }
+
+
+        /* ==================================
+           게임 기본 정보
+        ================================== */
+
+        .game-information {
+            display: grid;
+            grid-template-columns:
+                minmax(180px, 2fr)
+                minmax(130px, 1fr)
+                minmax(130px, 1fr)
+                minmax(130px, 1fr);
+
+            gap: 12px;
+            padding: 14px 18px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--line);
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        .field label {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .field input,
+        .field select,
+        .field textarea {
+            width: 100%;
+            min-width: 0;
+        }
+
+        .field textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+
+        /* ==================================
+           상단 도구 모음
+        ================================== */
+
+        .editor-toolbar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 10px 14px;
+            background: var(--panel2);
+            border-bottom: 1px solid var(--line);
+        }
+
+        .tool-group {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .tool-group + .tool-group {
+            padding-left: 9px;
+            border-left: 1px solid var(--line);
+        }
+
+        .tool-button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-height: 38px;
+            padding: 8px 11px;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .tool-symbol {
+            font-size: 17px;
+            line-height: 1;
+        }
+
+
+        /* ==================================
+           작업 영역
+        ================================== */
+
+        .editor-workspace {
+            display: grid;
+            grid-template-columns:
+                180px minmax(0, 1fr) 270px;
+
+            flex: 1;
+            min-height: 560px;
+        }
+
+        .editor-panel {
+            background: var(--panel);
+            min-width: 0;
+        }
+
+        .panel-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 13px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .panel-heading strong {
+            font-size: 14px;
+        }
+
+        .panel-heading small {
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+
+        /* ==================================
+           왼쪽 슬라이드 목록
+        ================================== */
+
+        .slide-sidebar {
+            border-right: 1px solid var(--line);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .slide-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding: 12px;
+            overflow-y: auto;
+            max-height: 70vh;
+        }
+
+        .slide-item {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .slide-thumbnail {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #111827;
+            border: 2px solid var(--line);
+            border-radius: 6px;
+            overflow: hidden;
+            cursor: pointer;
+            padding: 0;
+        }
+
+        .slide-thumbnail.active {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px #819bff30;
+        }
+
+        .thumbnail-content {
+            position: absolute;
+            width: 1280px;
+            height: 720px;
+            left: 0;
+            top: 0;
+            transform-origin: top left;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .slide-item-label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .slide-sidebar-actions {
+            padding: 12px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            border-top: 1px solid var(--line);
+        }
+
+        .slide-sidebar-actions button {
+            font-size: 12px;
+            padding: 8px 4px;
+        }
+
+        .add-slide-button {
+            margin: 12px;
+            border: 1px dashed var(--line);
+            background: transparent;
+        }
+
+
+        /* ==================================
+           중앙 슬라이드 캔버스
+        ================================== */
+
+        .canvas-area {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            background: #0c1018;
+        }
+
+        .canvas-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 12px 16px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .canvas-viewport {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 360px;
+            padding: 24px;
+            overflow: auto;
+        }
+
+        .canvas-shell {
+            position: relative;
+            flex-shrink: 0;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #111827;
+            box-shadow: 0 12px 45px #0007;
+        }
+
+        .slide-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 1280px;
+            height: 720px;
+            background: #111827;
+            overflow: hidden;
+            transform-origin: top left;
+            user-select: none;
+            touch-action: none;
+        }
+
+        .slide-canvas.show-grid {
+            background-image:
+                linear-gradient(
+                    to right,
+                    #ffffff18 1px,
+                    transparent 1px
+                ),
+                linear-gradient(
+                    to bottom,
+                    #ffffff18 1px,
+                    transparent 1px
+                );
+
+            background-size: 40px 40px;
+        }
+
+        .slide-object {
+            position: absolute;
+            cursor: move;
+            transform-origin: center;
+            touch-action: none;
+            box-sizing: border-box;
+        }
+
+        .slide-object.selected {
+            outline: 2px solid #819bff;
+            outline-offset: 2px;
+        }
+
+        .slide-object.locked {
+            cursor: default;
+        }
+
+        .object-content {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .object-text {
+            display: flex;
+            align-items: center;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            line-height: 1.2;
+        }
+
+        .object-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        .object-timer {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-variant-numeric: tabular-nums;
+            font-weight: 800;
+        }
+
+        .resize-handle {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            background: #ffffff;
+            border: 2px solid #819bff;
+            border-radius: 2px;
+            z-index: 10;
+            touch-action: none;
+        }
+
+        .resize-handle.nw {
+            left: -7px;
+            top: -7px;
+            cursor: nwse-resize;
+        }
+
+        .resize-handle.ne {
+            right: -7px;
+            top: -7px;
+            cursor: nesw-resize;
+        }
+
+        .resize-handle.sw {
+            left: -7px;
+            bottom: -7px;
+            cursor: nesw-resize;
+        }
+
+        .resize-handle.se {
+            right: -7px;
+            bottom: -7px;
+            cursor: nwse-resize;
+        }
+
+        .rotation-handle {
+            position: absolute;
+            top: -38px;
+            left: calc(50% - 9px);
+            width: 18px;
+            height: 18px;
+            border: 2px solid #819bff;
+            background: white;
+            border-radius: 50%;
+            cursor: grab;
+            touch-action: none;
+        }
+
+        .rotation-handle::after {
+            content: "";
+            position: absolute;
+            width: 2px;
+            height: 20px;
+            background: #819bff;
+            left: 6px;
+            top: 16px;
+        }
+
+        .canvas-bottom-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 12px 16px;
+            border-top: 1px solid var(--line);
+            background: var(--panel);
+        }
+
+        .zoom-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .zoom-controls input {
+            width: 90px;
+        }
+
+        .zoom-value {
+            min-width: 45px;
+            text-align: center;
+            font-size: 12px;
+        }
+
+        .canvas-option {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+
+        /* ==================================
+           오른쪽 속성 편집창
+        ================================== */
+
+        .properties-sidebar {
+            border-left: 1px solid var(--line);
+            overflow-y: auto;
+            max-height: 85vh;
+        }
+
+        .property-section {
+            padding: 13px;
+            border-bottom: 1px solid var(--line);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .property-section-title {
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .property-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .property-grid.three {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .property-buttons {
+            display: flex;
+            gap: 5px;
+        }
+
+        .property-buttons button {
+            flex: 1;
+            min-width: 0;
+            padding: 7px;
+            font-size: 12px;
+        }
+
+        .property-buttons button.active {
+            background: #819bff25;
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .property-check {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+        }
+
+        input[type="color"] {
+            width: 100%;
+            min-height: 36px;
+            padding: 3px;
+            cursor: pointer;
+        }
+
+        .range-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .range-row input {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .range-row span {
+            min-width: 38px;
+            font-size: 12px;
+            text-align: right;
+        }
+
+        .no-selection {
+            padding: 22px 14px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+
+        /* ==================================
+           레이어 목록
+        ================================== */
+
+        .layer-list {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .layer-row {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px;
+            background: var(--panel2);
+            border: 1px solid var(--line);
+            border-radius: 5px;
+        }
+
+        .layer-row.selected {
+            border-color: var(--accent);
+        }
+
+        .layer-name {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 12px;
+        }
+
+        .layer-row button {
+            min-height: 26px;
+            min-width: 26px;
+            padding: 4px;
+            font-size: 11px;
+        }
+
+
+        /* ==================================
+           팝업
+        ================================== */
+
+        .editor-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            background: #000b;
+        }
+
+        .editor-modal-card {
+            width: min(100%, 440px);
+            max-height: 90dvh;
+            overflow-y: auto;
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .modal-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .modal-heading h2 {
+            font-size: 18px;
+            margin: 0;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .modal-description {
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.7;
+        }
+
+
+        /* ==================================
+           도형 선택
+        ================================== */
+
+        .shape-picker {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .shape-option {
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-size: 12px;
+        }
+
+        .shape-icon {
+            width: 42px;
+            height: 42px;
+            background: var(--accent);
+        }
+
+        .shape-icon.rounded {
+            border-radius: 10px;
+        }
+
+        .shape-icon.circle {
+            border-radius: 50%;
+        }
+
+        .shape-icon.triangle {
+            clip-path: polygon(
+                50% 0,
+                100% 100%,
+                0 100%
+            );
+        }
+
+        .shape-icon.diamond {
+            clip-path: polygon(
+                50% 0,
+                100% 50%,
+                50% 100%,
+                0 50%
+            );
+        }
+
+        .shape-icon.line {
+            height: 4px;
+        }
+
+        .shape-icon.arrow {
+            clip-path: polygon(
+                0 35%,
+                60% 35%,
+                60% 0,
+                100% 50%,
+                60% 100%,
+                60% 65%,
+                0 65%
+            );
+        }
+
+        .shape-icon.star {
+            clip-path: polygon(
+                50% 0,
+                62% 35%,
+                100% 38%,
+                72% 61%,
+                82% 100%,
+                50% 77%,
+                18% 100%,
+                28% 61%,
+                0 38%,
+                38% 35%
+            );
+        }
+
+
+        /* ==================================
+           이미지 업로드
+        ================================== */
+
+        .upload-zone {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            min-height: 150px;
+            padding: 20px;
+            border: 2px dashed var(--line);
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        .upload-zone.dragover {
+            border-color: var(--accent);
+            background: #819bff15;
+        }
+
+        .upload-zone small {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .image-upload-preview {
+            width: 100%;
+            max-height: 220px;
+            object-fit: contain;
+            border-radius: 8px;
+            background: #0c1018;
+        }
+
+        .upload-progress {
+            height: 8px;
+            background: var(--panel2);
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .upload-progress-fill {
+            width: 0;
+            height: 100%;
+            background: var(--accent);
+            transition: width .2s;
+        }
+
+
+        /* ==================================
+           슬라이드 미리보기
+        ================================== */
+
+        .preview-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .preview-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            gap: 10px;
+            background: #111827;
+        }
+
+        .preview-stage {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .preview-shell {
+            position: relative;
+            aspect-ratio: 16 / 9;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+
+        .preview-canvas {
+            position: absolute;
+            width: 1280px;
+            height: 720px;
+            top: 0;
+            left: 0;
+            transform-origin: top left;
+            overflow: hidden;
+        }
+
+        .preview-controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            padding: 14px;
+            background: #111827;
+        }
+
+
+        /* ==================================
+           알림
+        ================================== */
+
+        .editor-error {
+            margin: 10px 16px;
+            padding: 12px;
+            border: 1px solid var(--red);
+            background: #f4777715;
+            border-radius: 8px;
+            color: var(--red);
+            font-size: 13px;
+        }
+
+        .editor-toast {
+            position: fixed;
+            left: 50%;
+            bottom: 24px;
+            transform: translateX(-50%);
+            z-index: 300;
+            max-width: 90%;
+            padding: 12px 20px;
+            background: #303b50;
+            color: #fff;
+            border-radius: 9px;
+            box-shadow: 0 5px 20px #0005;
+            text-align: center;
+            font-size: 13px;
+        }
+
+        .editor-footer {
+            padding: 10px 16px;
+            color: var(--muted);
+            font-size: 10px;
+            text-align: right;
+        }
+
+
+        /* ==================================
+           반응형 화면
+        ================================== */
+
+        @media (max-width: 1100px) {
+
+            .editor-workspace {
+                grid-template-columns:
+                    145px minmax(0, 1fr) 230px;
+            }
+
+            .canvas-viewport {
+                padding: 14px;
+            }
+
+        }
+
+        @media (max-width: 850px) {
+
+            .game-information {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .editor-workspace {
+                grid-template-columns:
+                    130px minmax(0, 1fr);
+            }
+
+            .properties-sidebar {
+                grid-column: 1 / -1;
+                border-left: none;
+                border-top: 1px solid var(--line);
+                max-height: none;
+            }
+
+            .properties-sidebar .property-section {
+                padding: 16px;
+            }
+
+            .canvas-viewport {
+                min-height: 280px;
+            }
+
+        }
+
+        @media (max-width: 550px) {
+
+            .editor-header {
+                padding: 12px;
+            }
+
+            .editor-header-actions {
+                width: 100%;
+            }
+
+            .editor-header-actions button {
+                flex: 1;
+                font-size: 12px;
+            }
+
+            .game-information {
+                padding: 12px;
+            }
+
+            .editor-toolbar {
+                padding: 8px;
+                gap: 5px;
+            }
+
+            .tool-button {
+                padding: 7px;
+                font-size: 12px;
+            }
+
+            .tool-group + .tool-group {
+                padding-left: 0;
+                border-left: none;
+            }
+
+            .editor-workspace {
+                display: flex;
+                flex-direction: column;
+            }
+
+            .canvas-area {
+                order: 1;
+            }
+
+            .slide-sidebar {
+                order: 2;
+                border-right: none;
+                border-top: 1px solid var(--line);
+            }
+
+            .properties-sidebar {
+                order: 3;
+            }
+
+            .slide-list {
+                flex-direction: row;
+                overflow-x: auto;
+                max-height: none;
+            }
+
+            .slide-item {
+                flex: 0 0 120px;
+            }
+
+            .slide-sidebar-actions {
+                grid-template-columns:
+                    repeat(4, 1fr);
+            }
+
+            .canvas-viewport {
+                min-height: 220px;
+                padding: 10px;
+            }
+
+            .canvas-bottom-bar {
+                padding: 10px;
+            }
+
+            .zoom-controls input {
+                width: 65px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+
+<!-- ======================================
+     01. 로딩 화면
+====================================== -->
+
+<div id="loadingScreen" class="editor-loading">
+
+    <div class="editor-spinner"></div>
+
+    <strong>3반게임 · 게임 제작</strong>
+
+    <small id="loadingMessage">
+        편집기를 불러오는 중입니다.
+    </small>
+
+</div>
+
+
+<!-- ======================================
+     02. 편집기
+====================================== -->
+
+<div id="editorApp" class="editor-app" hidden>
+
+
+    <!-- 상단 헤더 -->
+
+    <header class="editor-header">
+
+        <div class="editor-brand">
+
+            <button id="backButton">
+                ←
+            </button>
+
+            <div>
+
+                <div class="editor-brand-title">
+                    게임 제작
+                </div>
+
+                <div class="editor-brand-sub">
+                    3반게임 · 슬라이드 편집기
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="editor-header-actions">
+
+            <span id="saveStatus" class="save-status">
+                새 게임
+            </span>
+
+            <button id="previewButton">
+                ▶ 미리보기
+            </button>
+
+            <button id="saveGameButton" class="primary">
+                저장
+            </button>
+
+            <button id="saveAndExitButton">
+                저장 후 나가기
+            </button>
+
+        </div>
+
+    </header>
+
+
+    <!-- 게임 기본 정보 -->
+
+    <section class="game-information">
+
+        <div class="field">
+
+            <label for="gameTitle">
+                게임 이름
+            </label>
+
+            <input id="gameTitle"
+                   type="text"
+                   maxlength="100"
+                   placeholder="게임 이름 입력">
+
+        </div>
+
+        <div class="field">
+
+            <label for="gameDate">
+                진행 날짜
+            </label>
+
+            <input id="gameDate" type="date">
+
+        </div>
+
+        <div class="field">
+
+            <label for="gameKind">
+                게임 종류
+            </label>
+
+            <select id="gameKind">
+
+                <option value="point">
+                    포인트 게임
+                </option>
+
+                <option value="cleaning">
+                    청소 게임
+                </option>
+
+            </select>
+
+        </div>
+
+        <div class="field">
+
+            <label for="gameCategory">
+                카테고리
+            </label>
+
+            <select id="gameCategory">
+
+                <option value="fitness">
+                    체력
+                </option>
+
+                <option value="intelligence">
+                    지력
+                </option>
+
+                <option value="art">
+                    예술감각
+                </option>
+
+                <option value="trend">
+                    트렌드
+                </option>
+
+            </select>
+
+        </div>
+
+    </section>
+
+
+    <div id="globalError"
+         class="editor-error"
+         role="alert"
+         hidden>
+    </div>
+
+
+    <!-- 편집 도구 -->
+
+    <nav class="editor-toolbar">
+
+        <div class="tool-group">
+
+            <button id="undoButton"
+                    class="tool-button"
+                    title="실행 취소"
+                    disabled>
+
+                ↶ 실행 취소
+
+            </button>
+
+            <button id="redoButton"
+                    class="tool-button"
+                    title="다시 실행"
+                    disabled>
+
+                ↷ 다시 실행
+
+            </button>
+
+        </div>
+
+        <div class="tool-group">
+
+            <button id="addTextButton"
+                    class="tool-button">
+
+                <span class="tool-symbol">T</span>
+                텍스트
+
+            </button>
+
+            <button id="addImageButton"
+                    class="tool-button">
+
+                <span class="tool-symbol">▧</span>
+                이미지
+
+            </button>
+
+            <button id="addShapeButton"
+                    class="tool-button">
+
+                <span class="tool-symbol">◇</span>
+                도형
+
+            </button>
+
+            <button id="addTimerButton"
+                    class="tool-button">
+
+                <span class="tool-symbol">◷</span>
+                타이머
+
+            </button>
+
+            <button id="backgroundButton"
+                    class="tool-button">
+
+                <span class="tool-symbol">▨</span>
+                배경
+
+            </button>
+
+        </div>
+
+        <div class="tool-group">
+
+            <button id="duplicateObjectButton"
+                    class="tool-button"
+                    disabled>
+
+                개체 복제
+
+            </button>
+
+            <button id="deleteObjectButton"
+                    class="tool-button danger"
+                    disabled>
+
+                삭제
+
+            </button>
+
+        </div>
+
+    </nav>
+
+
+    <!-- 전체 작업 영역 -->
+
+    <main class="editor-workspace">
+
+
+        <!-- ==================================
+             03. 슬라이드 목록
+        ================================== -->
+
+        <aside class="editor-panel slide-sidebar">
+
+            <div class="panel-heading">
+
+                <strong>슬라이드</strong>
+
+                <small id="slideCount">
+                    0장
+                </small>
+
+            </div>
+
+            <div id="slideList" class="slide-list">
+
+                <!-- JavaScript에서 생성 -->
+
+            </div>
+
+            <button id="addSlideButton"
+                    class="add-slide-button">
+
+                ＋ 새 슬라이드
+
+            </button>
+
+            <div class="slide-sidebar-actions">
+
+                <button id="moveSlideUpButton">
+                    앞으로
+                </button>
+
+                <button id="moveSlideDownButton">
+                    뒤로
+                </button>
+
+                <button id="duplicateSlideButton">
+                    복제
+                </button>
+
+                <button id="deleteSlideButton"
+                        class="danger">
+
+                    삭제
+
+                </button>
+
+            </div>
+
+        </aside>
+
+
+        <!-- ==================================
+             04. 중앙 캔버스
+        ================================== -->
+
+        <section class="canvas-area">
+
+            <div class="canvas-info">
+
+                <span id="currentSlideLabel">
+                    슬라이드 1
+                </span>
+
+                <span>
+                    1280 × 720 · 16:9
+                </span>
+
+            </div>
+
+            <div id="canvasViewport"
+                 class="canvas-viewport">
+
+                <div id="canvasShell"
+                     class="canvas-shell">
+
+                    <div id="slideCanvas"
+                         class="slide-canvas">
+
+                        <!-- 슬라이드 개체 생성 영역 -->
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="canvas-bottom-bar">
+
+                <div class="row wrap">
+
+                    <label class="canvas-option">
+
+                        <input id="showGrid"
+                               type="checkbox">
+
+                        격자
+
+                    </label>
+
+                    <label class="canvas-option">
+
+                        <input id="snapToGrid"
+                               type="checkbox">
+
+                        격자 맞춤
+
+                    </label>
+
+                </div>
+
+                <div class="zoom-controls">
+
+                    <button id="zoomOutButton">
+                        −
+                    </button>
+
+                    <input id="zoomSlider"
+                           type="range"
+                           min="25"
+                           max="200"
+                           step="5"
+                           value="100">
+
+                    <span id="zoomValue"
+                          class="zoom-value">
+
+                        100%
+
+                    </span>
+
+                    <button id="zoomInButton">
+                        ＋
+                    </button>
+
+                    <button id="fitCanvasButton">
+                        맞춤
+                    </button>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ==================================
+             05. 오른쪽 속성창
+        ================================== -->
+
+        <aside class="editor-panel properties-sidebar">
+
+            <div class="panel-heading">
+
+                <strong>개체 속성</strong>
+
+                <small id="selectedObjectType">
+                    선택 없음
+                </small>
+
+            </div>
+
+            <div id="noSelection" class="no-selection">
+
+                슬라이드 위의 개체를 선택하면
+                위치, 크기, 색상 등을 수정할 수 있습니다.
+
+            </div>
+
+            <div id="objectProperties" hidden>
+
+
+                <!-- 위치 및 크기 -->
+
+                <section class="property-section">
+
+                    <div class="property-section-title">
+                        위치 및 크기
+                    </div>
+
+                    <div class="property-grid">
+
+                        <div class="field">
+
+                            <label for="objectX">
+                                X 위치
+                            </label>
+
+                            <input id="objectX"
+                                   type="number"
+                                   step="1">
+
+                        </div>
+
+                        <div class="field">
+
+                            <label for="objectY">
+                                Y 위치
+                            </label>
+
+                            <input id="objectY"
+                                   type="number"
+                                   step="1">
+
+                        </div>
+
+                        <div class="field">
+
+                            <label for="objectWidth">
+                                너비
+                            </label>
+
+                            <input id="objectWidth"
+                                   type="number"
+                                   min="10"
+                                   step="1">
+
+                        </div>
+
+                        <div class="field">
+
+                            <label for="objectHeight">
+                                높이
+                            </label>
+
+                            <input id="objectHeight"
+                                   type="number"
+                                   min="10"
+                                   step="1">
+
+                        </div>
+
+                    </div>
+
+                    <label class="property-check">
+
+                        <input id="lockAspectRatio"
+                               type="checkbox">
+
+                        가로세로 비율 유지
+
+                    </label>
+
+                    <div class="field">
+
+                        <label for="objectRotation">
+                            회전 각도
+                        </label>
+
+                        <input id="objectRotation"
+                               type="number"
+                               min="-360"
+                               max="360"
+                               step="1">
+
+                    </div>
+
+                    <div class="field">
+
+                        <label for="objectOpacity">
+                            불투명도
+                        </label>
+
+                        <div class="range-row">
+
+                            <input id="objectOpacity"
+                                   type="range"
+                                   min="0"
+                                   max="100"
+                                   value="100">
+
+                            <span id="objectOpacityValue">
+                                100%
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+
+                <!-- 텍스트 속성 -->
+
+                <section id="textProperties"
+                         class="property-section"
+                         hidden>
+
+                    <div class="property-section-title">
+                        텍스트
+                    </div>
+
+                    <div class="field">
+
+                        <label for="objectText">
+                            내용
+                        </label>
+
+                        <textarea id="objectText"
+                                  rows="4"
+                                  placeholder="텍스트 입력">
+                        </textarea>
+
+                    </div>
+
+                    <div class="field">
+
+                        <label for="fontFamily">
+                            글꼴
+                        </label>
+
+                        <select id="fontFamily">
+
+                            <option value="sans-serif">
+                                기본 고딕
+                            </option>
+
+                            <option value="Arial">
+                                Arial
+                            </option>
+
+                            <option value="serif">
+                                명조
+                            </option>
+
+                            <option value="monospace">
+                                고정폭
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                    <div class="property-grid">
+
+                        <div class="field">
+
+                            <label for="fontSize">
+                                글자 크기
+                            </label>
+
+                            <input id="fontSize"
+                                   type="number"
+                                   min="8"
+                                   max="300"
+                                   value="48">
+
+                        </div>
+
+                        <div class="field">
+
+                            <label for="fontColor">
+                                글자 색상
+                            </label>
+
+                            <input id="fontColor"
+                                   type="color"
+                                   value="#ffffff">
+
+                        </div>
+
+                    </div>
+
+                    <div class="property-buttons">
+
+                        <button id="boldTextButton">
+                            <b>B</b>
+                        </button>
+
+                        <button id="italicTextButton">
+                            <i>I</i>
+                        </button>
+
+                        <button id="underlineTextButton">
+                            <u>U</u>
+                        </button>
+
+                    </div>
+
+                    <div class="field">
+
+                        <label>
+                            가로 정렬
+                        </label>
+
+                        <div class="property-buttons">
+
+                            <button data-text-align="left">
+                                왼쪽
+                            </button>
+
+                            <button data-text-align="center">
+                                가운데
+                            </button>
+
+                            <button data-text-align="right">
+                                오른쪽
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <div class="field">
+
+                        <label>
+                            세로 정렬
+                        </label>
+
+                        <div class="property-buttons">
+
+                            <button data-vertical-align="top">
+                                위
+                            </button>
+
+                            <button data-vertical-align="middle">
+                                중앙
+                            </button>
+
+                            <button data-vertical-align="bottom">
+                                아래
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+
+                <!-- 이미지 속성 -->
+
+                <section id="imageProperties"
+                         class="property-section"
+                         hidden>
+
+                    <div class="property-section-title">
+                        이미지
+                    </div>
+
+                    <div class="field">
+
+                        <label for="imageFit">
+                            이미지 맞춤 방식
+                        </label>
+
+                        <select id="imageFit">
+
+                            <option value="contain">
+                                비율 유지
+                            </option>
+
+                            <option value="cover">
+                                영역 채우기
+                            </option>
+
+                            <option value="fill">
+                                늘려서 채우기
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                    <button id="replaceImageButton">
+                        이미지 교체
+                    </button>
+
+                </section>
+
+
+                <!-- 도형 속성 -->
+
+                <section id="shapeProperties"
+                         class="property-section"
+                         hidden>
+
+                    <div class="property-section-title">
+                        도형
+                    </div>
+
+                    <div class="field">
+
+                        <label for="shapeType">
+                            도형 종류
+                        </label>
+
+                        <select id="shapeType">
+
+                            <option value="rectangle">
+                                사각형
+                            </option>
+
+                            <option value="rounded">
+                                둥근 사각형
+                            </option>
+
+                            <option value="circle">
+                                원
+                            </option>
+
+                            <option value="triangle">
+                                삼각형
+                            </option>
+
+                            <option value="diamond">
+                                마름모
+                            </option>
+
+                            <option value="line">
+                                선
+                            </option>
+
+                            <option value="arrow">
+                                화살표
+                            </option>
+
+                            <option value="star">
+                                별
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                    <div class="property-grid">
+
+                        <div class="field">
+
+                            <label for="shapeFill">
+                                채우기
+                            </label>
+
+                            <input id="shapeFill"
+                                   type="color"
+                                   value="#819bff">
+
+                        </div>
+
+                        <div class="field">
+
+                            <label for="shapeBorderColor">
+                                테두리 색상
+                            </label>
+
+                            <input id="shapeBorderColor"
+                                   type="color"
+                                   value="#ffffff">
+
+                        </div>
+
+                    </div>
+
+                    <label class="property-check">
+
+                        <input id="shapeTransparent"
+                               type="checkbox">
+
+                        채우기 없음
+
+                    </label>
+
+                    <div class="field">
+
+                        <label for="shapeBorderWidth">
+                            테두리 두께
+                        </label>
+
+                        <input id="shapeBorderWidth"
+                               type="number"
+                               min="0"
+                               max="30"
+                               value="0">
+
+                    </div>
+
+                    <div class="field">
+
+                        <label for="shapeRadius">
+                            모서리 둥글기
+                        </label>
+
+                        <input id="shapeRadius"
+                               type="number"
+                               min="0"
+                               max="300"
+                               value="20">
+
+                    </div>
+
+                </section>
+
+
+                <!-- 타이머 속성 -->
+
+                <section id="timerProperties"
+                         class="property-section"
+                         hidden>
+
+                    <div class="property-section-title">
+                        타이머
+                    </div>
+
+                    <div class="property-grid">
+
+                        <div class="field">
+
+                            <label for="timerMinutes">
+                                분
+                            </label>
+
+                            <input id="timerMinutes"
+                                   type="number"
+                                   min="0"
+                                   max="180"
+                                   value="1">
+
+                        </div>
+
+                        <div class="field">
+
+                            <label for="timerSeconds">
+                                초
+                            </label>
+
+                            <input id="timerSeconds"
+                                   type="number"
+                                   min="0"
+                                   max="59"
+                                   value="0">
+
+                        </div>
+
+                    </div>
+
+                    <div class="property-grid">
+
+                        <div class="field">
+
+                            <label for="timerFontSize">
+                                숫자 크기
+                            </label>
+
+                            <input id="timerFontSize"
+                                   type="number"
+                                   min="12"
+                                   max="300"
+                                   value="100">
+
+                        </div>
+
+                        <div class="field">
+
+                            <label for="timerColor">
+                                숫자 색상
+                            </label>
+
+                            <input id="timerColor"
+                                   type="color"
+                                   value="#ffffff">
+
+                        </div>
+
+                    </div>
+
+                    <label class="property-check">
+
+                        <input id="timerAutoStart"
+                               type="checkbox">
+
+                        슬라이드 진입 시 자동 시작
+
+                    </label>
+
+                    <label class="property-check">
+
+                        <input id="timerSound"
+                               type="checkbox"
+                               checked>
+
+                        종료 알림음
+
+                    </label>
+
+                    <div class="modal-description">
+
+                        자동 시작을 선택하지 않으면
+                        전자칠판에서 직접 시작합니다.
+
+                    </div>
+
+                </section>
+
+
+                <!-- 개체 순서 및 잠금 -->
+
+                <section class="property-section">
+
+                    <div class="property-section-title">
+                        개체 배치
+                    </div>
+
+                    <div class="property-buttons">
+
+                        <button id="bringForwardButton">
+                            앞으로
+                        </button>
+
+                        <button id="sendBackwardButton">
+                            뒤로
+                        </button>
+
+                    </div>
+
+                    <div class="property-buttons">
+
+                        <button id="bringToFrontButton">
+                            맨 앞으로
+                        </button>
+
+                        <button id="sendToBackButton">
+                            맨 뒤로
+                        </button>
+
+                    </div>
+
+                    <label class="property-check">
+
+                        <input id="lockObject"
+                               type="checkbox">
+
+                        개체 위치 잠금
+
+                    </label>
+
+                    <button id="deleteSelectedObjectButton"
+                            class="danger">
+
+                        선택 개체 삭제
+
+                    </button>
+
+                </section>
+
+            </div>
+
+
+            <!-- 슬라이드 속성 -->
+
+            <section class="property-section">
+
+                <div class="property-section-title">
+                    슬라이드 설정
+                </div>
+
+                <div class="field">
+
+                    <label for="slideName">
+                        슬라이드 이름
+                    </label>
+
+                    <input id="slideName"
+                           type="text"
+                           maxlength="80"
+                           placeholder="슬라이드 이름">
+
+                </div>
+
+                <div class="field">
+
+                    <label for="slideBackgroundColor">
+                        배경 색상
+                    </label>
+
+                    <input id="slideBackgroundColor"
+                           type="color"
+                           value="#111827">
+
+                </div>
+
+                <button id="editSlideBackgroundButton">
+                    배경 상세 설정
+                </button>
+
+            </section>
+
+
+            <!-- 레이어 목록 -->
+
+            <section class="property-section">
+
+                <div class="row between">
+
+                    <div class="property-section-title">
+                        레이어
+                    </div>
+
+                    <small id="layerCount">
+                        0개
+                    </small>
+
+                </div>
+
+                <div id="layerList" class="layer-list">
+
+                    <!-- JavaScript에서 생성 -->
+
+                </div>
+
+            </section>
+
+        </aside>
+
+    </main>
+
+
+    <footer class="editor-footer">
+        Made by hyojin
+    </footer>
+
+</div>
+
+
+<!-- ======================================
+     06. 도형 선택 팝업
+====================================== -->
+
+<div id="shapeDialog"
+     class="editor-modal"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="shapeDialogTitle"
+     hidden>
+
+    <div class="editor-modal-card">
+
+        <div class="modal-heading">
+
+            <h2 id="shapeDialogTitle">
+                도형 추가
+            </h2>
+
+            <button data-close="shapeDialog">
+                ✕
+            </button>
+
+        </div>
+
+        <div class="shape-picker">
+
+            <button class="shape-option"
+                    data-add-shape="rectangle">
+
+                <span class="shape-icon"></span>
+                사각형
+
+            </button>
+
+            <button class="shape-option"
+                    data-add-shape="rounded">
+
+                <span class="shape-icon rounded"></span>
+                둥근 사각형
+
+            </button>
+
+            <button class="shape-option"
+                    data-add-shape="circle">
+
+                <span class="shape-icon circle"></span>
+                원
+
+            </button>
+
+            <button class="shape-option"
+                    data-add-shape="triangle">
+
+                <span class="shape-icon triangle"></span>
+                삼각형
+
+            </button>
+
+            <button class="shape-option"
+                    data-add-shape="diamond">
+
+                <span class="shape-icon diamond"></span>
+                마름모
+
+            </button>
+
+            <button class="shape-option"
+                    data-add-shape="line">
+
+                <span class="shape-icon line"></span>
+                선
+
+            </button>
+
+            <button class="shape-option"
+                    data-add-shape="arrow">
+
+                <span class="shape-icon arrow"></span>
+                화살표
+
+            </button>
+
+            <button class="shape-option"
+                    data-add-shape="star">
+
+                <span class="shape-icon star"></span>
+                별
+
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ======================================
+     07. 이미지 업로드 팝업
+====================================== -->
+
+<div id="imageDialog"
+     class="editor-modal"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="imageDialogTitle"
+     hidden>
+
+    <div class="editor-modal-card">
+
+        <div class="modal-heading">
+
+            <h2 id="imageDialogTitle">
+                이미지 추가
+            </h2>
+
+            <button data-close="imageDialog">
+                ✕
+            </button>
+
+        </div>
+
+        <input id="imageFileInput"
+               type="file"
+               accept="image/png,image/jpeg,image/webp,image/gif"
+               hidden>
+
+        <label id="imageDropZone"
+               class="upload-zone"
+               for="imageFileInput">
+
+            <strong>
+                ＋ 이미지 선택
+            </strong>
+
+            <small>
+                파일을 선택하거나 끌어다 놓으세요.
+            </small>
+
+            <small>
+                JPG, PNG, WEBP, GIF · 최대 10MB
+            </small>
+
+        </label>
+
+        <img id="imageUploadPreview"
+             class="image-upload-preview"
+             alt="업로드 이미지 미리보기"
+             hidden>
+
+        <div id="imageFileInfo"
+             class="modal-description">
+        </div>
+
+        <div id="imageUploadProgress"
+             class="upload-progress"
+             hidden>
+
+            <div id="imageUploadProgressFill"
+                 class="upload-progress-fill">
+            </div>
+
+        </div>
+
+        <div id="imageDialogError"
+             class="error-message"
+             hidden>
+        </div>
+
+        <div class="modal-actions">
+
+            <button data-close="imageDialog">
+                취소
+            </button>
+
+            <button id="confirmImageButton"
+                    class="primary"
+                    disabled>
+
+                이미지 추가
+
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ======================================
+     08. 배경 설정 팝업
+====================================== -->
+
+<div id="backgroundDialog"
+     class="editor-modal"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="backgroundDialogTitle"
+     hidden>
+
+    <div class="editor-modal-card">
+
+        <div class="modal-heading">
+
+            <h2 id="backgroundDialogTitle">
+                슬라이드 배경
+            </h2>
+
+            <button data-close="backgroundDialog">
+                ✕
+            </button>
+
+        </div>
+
+        <div class="field">
+
+            <label for="backgroundType">
+                배경 종류
+            </label>
+
+            <select id="backgroundType">
+
+                <option value="solid">
+                    단색
+                </option>
+
+                <option value="gradient">
+                    그라데이션
+                </option>
+
+                <option value="image">
+                    이미지
+                </option>
+
+            </select>
+
+        </div>
+
+        <div id="backgroundSolidFields">
+
+            <div class="field">
+
+                <label for="backgroundColor">
+                    배경 색상
+                </label>
+
+                <input id="backgroundColor"
+                       type="color"
+                       value="#111827">
+
+            </div>
+
+        </div>
+
+        <div id="backgroundGradientFields"
+             class="stack"
+             hidden>
+
+            <div class="property-grid">
+
+                <div class="field">
+
+                    <label for="gradientColor1">
+                        시작 색상
+                    </label>
+
+                    <input id="gradientColor1"
+                           type="color"
+                           value="#111827">
+
+                </div>
+
+                <div class="field">
+
+                    <label for="gradientColor2">
+                        끝 색상
+                    </label>
+
+                    <input id="gradientColor2"
+                           type="color"
+                           value="#4058a6">
+
+                </div>
+
+            </div>
+
+            <div class="field">
+
+                <label for="gradientAngle">
+                    그라데이션 방향
+                </label>
+
+                <input id="gradientAngle"
+                       type="number"
+                       min="0"
+                       max="360"
+                       value="135">
+
+            </div>
+
+        </div>
+
+        <div id="backgroundImageFields"
+             class="stack"
+             hidden>
+
+            <input id="backgroundFileInput"
+                   type="file"
+                   accept="image/png,image/jpeg,image/webp,image/gif">
+
+            <img id="backgroundImagePreview"
+                 class="image-upload-preview"
+                 alt="배경 이미지 미리보기"
+                 hidden>
+
+            <div class="field">
+
+                <label for="backgroundImageFit">
+                    이미지 맞춤
+                </label>
+
+                <select id="backgroundImageFit">
+
+                    <option value="cover">
+                        전체 채우기
+                    </option>
+
+                    <option value="contain">
+                        비율 유지
+                    </option>
+
+                    <option value="stretch">
+                        늘려서 채우기
+                    </option>
+
+                </select>
+
+            </div>
+
+        </div>
+
+        <div id="backgroundPreview"
+             style="
+                 width:100%;
+                 aspect-ratio:16/9;
+                 background:#111827;
+                 border:1px solid var(--line);
+                 border-radius:6px;
+             ">
+        </div>
+
+        <label class="property-check">
+
+            <input id="applyBackgroundToAll"
+                   type="checkbox">
+
+            모든 슬라이드에 적용
+
+        </label>
+
+        <div id="backgroundDialogError"
+             class="error-message"
+             hidden>
+        </div>
+
+        <div class="modal-actions">
+
+            <button data-close="backgroundDialog">
+                취소
+            </button>
+
+            <button id="applyBackgroundButton"
+                    class="primary">
+
+                적용
+
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ======================================
+     09. 타이머 추가 팝업
+====================================== -->
+
+<div id="timerDialog"
+     class="editor-modal"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="timerDialogTitle"
+     hidden>
+
+    <div class="editor-modal-card">
+
+        <div class="modal-heading">
+
+            <h2 id="timerDialogTitle">
+                타이머 추가
+            </h2>
+
+            <button data-close="timerDialog">
+                ✕
+            </button>
+
+        </div>
+
+        <div class="property-grid">
+
+            <div class="field">
+
+                <label for="newTimerMinutes">
+                    분
+                </label>
+
+                <input id="newTimerMinutes"
+                       type="number"
+                       min="0"
+                       max="180"
+                       value="1">
+
+            </div>
+
+            <div class="field">
+
+                <label for="newTimerSeconds">
+                    초
+                </label>
+
+                <input id="newTimerSeconds"
+                       type="number"
+                       min="0"
+                       max="59"
+                       value="0">
+
+            </div>
+
+        </div>
+
+        <div id="newTimerPreview"
+             style="
+                 text-align:center;
+                 font-size:54px;
+                 font-weight:800;
+                 font-variant-numeric:tabular-nums;
+                 padding:20px;
+                 background:var(--panel2);
+                 border-radius:10px;
+             ">
+
+            01:00
+
+        </div>
+
+        <label class="property-check">
+
+            <input id="newTimerAutoStart"
+                   type="checkbox">
+
+            슬라이드 진입 시 자동 시작
+
+        </label>
+
+        <label class="property-check">
+
+            <input id="newTimerSound"
+                   type="checkbox"
+                   checked>
+
+            종료 알림음
+
+        </label>
+
+        <div id="timerDialogError"
+             class="error-message"
+             hidden>
+        </div>
+
+        <div class="modal-actions">
+
+            <button data-close="timerDialog">
+                취소
+            </button>
+
+            <button id="confirmTimerButton"
+                    class="primary">
+
+                타이머 추가
+
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ======================================
+     10. 미리보기 화면
+====================================== -->
+
+<div id="previewOverlay"
+     class="preview-overlay"
+     hidden>
+
+    <header class="preview-header">
+
+        <div>
+
+            <strong id="previewGameTitle">
+                게임 미리보기
+            </strong>
+
+            <small id="previewSlideCounter"
+                   style="color:var(--muted)">
+
+                1 / 1
+
+            </small>
+
+        </div>
+
+        <div class="row">
+
+            <button id="previewFullscreenButton">
+                전체화면
+            </button>
+
+            <button id="closePreviewButton">
+                종료 ✕
+            </button>
+
+        </div>
+
+    </header>
+
+    <div id="previewStage"
+         class="preview-stage">
+
+        <div id="previewShell"
+             class="preview-shell">
+
+            <div id="previewCanvas"
+                 class="preview-canvas">
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="preview-controls">
+
+        <button id="previewPreviousButton">
+            ← 이전
+        </button>
+
+        <span id="previewPageLabel">
+            슬라이드 1
+        </span>
+
+        <button id="previewNextButton">
+            다음 →
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- ======================================
+     11. 저장하지 않고 나가기
+====================================== -->
+
+<div id="exitDialog"
+     class="editor-modal"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="exitDialogTitle"
+     hidden>
+
+    <div class="editor-modal-card">
+
+        <div class="modal-heading">
+
+            <h2 id="exitDialogTitle">
+                저장되지 않은 변경사항
+            </h2>
+
+        </div>
+
+        <div class="modal-description">
+
+            아직 저장하지 않은 변경사항이 있습니다.
+            저장하지 않고 나가면 변경사항이 사라집니다.
+
+        </div>
+
+        <div class="stack">
+
+            <button id="exitSaveButton"
+                    class="primary">
+
+                저장하고 나가기
+
+            </button>
+
+            <button id="exitDiscardButton"
+                    class="danger">
+
+                저장하지 않고 나가기
+
+            </button>
+
+            <button data-close="exitDialog">
+                계속 편집하기
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ======================================
+     12. 알림 및 JavaScript 연결
+====================================== -->
+
+<div id="toast"
+     class="editor-toast"
+     role="status"
+     aria-live="polite"
+     hidden>
+</div>
+
+<script type="module" src="./js/editor.js"></script>
+
+</body>
+
+</html>
