@@ -52,33 +52,6 @@
     padding: 24px;
 }
 
-.role-tabs {
-    display: grid;
-
-    grid-template-columns:
-        repeat(3, minmax(0, 1fr));
-
-    gap: 7px;
-}
-
-.role-tab {
-    padding: 13px 5px;
-    color: var(--muted);
-    font-size: 13px;
-}
-
-.role-tab.active {
-    background: #34456e;
-    border-color: #52699c;
-    color: #c3d0ff;
-}
-
-.role-icon {
-    display: block;
-    font-size: 24px;
-    margin-bottom: 8px;
-}
-
 .field {
     display: flex;
     flex-direction: column;
@@ -90,6 +63,11 @@
     color: var(--muted);
 }
 
+.field input {
+    width: 100%;
+    min-width: 0;
+}
+
 .password-wrap {
     display: flex;
     gap: 6px;
@@ -97,6 +75,7 @@
 
 .password-wrap input {
     flex: 1;
+    min-width: 0;
 }
 
 .password-wrap button {
@@ -111,6 +90,7 @@
 
 .login-footer {
     margin-top: 25px;
+    text-align: center;
 }
 
 .loading-message {
@@ -118,6 +98,10 @@
     color: var(--muted);
     font-size: 13px;
     padding: 20px;
+}
+
+[hidden] {
+    display: none !important;
 }
 
 </style>
@@ -132,7 +116,9 @@
 
         <header class="login-brand">
 
-            <div class="brand">3반게임</div>
+            <div class="brand">
+                3반게임
+            </div>
 
             <div class="brand-sub">
                 CLASS LEAGUE
@@ -157,82 +143,48 @@
 
             <h2>로그인</h2>
 
-            <div class="role-tabs">
-
-                <button
-                    type="button"
-                    class="role-tab active"
-                    data-role="student">
-
-                    <span class="role-icon">♙</span>
-                    학생
-
-                </button>
-
-                <button
-                    type="button"
-                    class="role-tab"
-                    data-role="admin">
-
-                    <span class="role-icon">⚙</span>
-                    관리자
-
-                </button>
-
-                <button
-                    type="button"
-                    class="role-tab"
-                    data-role="display">
-
-                    <span class="role-icon">▣</span>
-                    공용 기기
-
-                </button>
-
-            </div>
-
             <form id="loginForm" class="stack">
 
-                <div id="studentField"
-                     class="field">
+                <div class="field">
 
-                    <label for="studentId">
-                        학번
+                    <label for="loginName">
+                        이름
                     </label>
 
                     <input
-                        id="studentId"
+                        id="loginName"
+                        name="username"
                         type="text"
-                        inputmode="numeric"
-                        maxlength="2"
+                        maxlength="40"
                         autocomplete="username"
-                        placeholder="학번을 입력하세요.">
+                        autocapitalize="off"
+                        spellcheck="false"
+                        placeholder="이름을 입력하세요."
+                        required>
 
                 </div>
 
                 <div class="field">
 
-                    <label id="passwordLabel"
-                           for="password">
-
-                        개인 PIN
-
+                    <label for="password">
+                        비밀번호
                     </label>
 
                     <div class="password-wrap">
 
                         <input
                             id="password"
+                            name="password"
                             type="password"
-                            inputmode="numeric"
-                            maxlength="6"
+                            maxlength="128"
                             autocomplete="current-password"
-                            placeholder="6자리 PIN"
+                            placeholder="비밀번호를 입력하세요."
                             required>
 
                         <button
                             id="togglePassword"
-                            type="button">
+                            type="button"
+                            aria-pressed="false">
 
                             보기
 
@@ -287,108 +239,7 @@ import { supabase } from './js/config.js';
 const $ = id =>
     document.getElementById(id);
 
-let selectedRole = 'student';
-
 let submitting = false;
-
-
-// ========================================
-// 로그인 종류 선택
-// ========================================
-
-function selectRole(role) {
-
-    selectedRole = role;
-
-    document.querySelectorAll('.role-tab')
-        .forEach(button => {
-
-            button.classList.toggle(
-                'active',
-                button.dataset.role === role
-            );
-
-        });
-
-    const isStudent = role === 'student';
-
-    $('studentField').hidden = !isStudent;
-
-    $('studentId').required = isStudent;
-
-    $('studentId').disabled = !isStudent;
-
-    $('passwordLabel').textContent =
-        isStudent
-            ? '개인 PIN'
-            : '비밀번호';
-
-    $('password').placeholder =
-        isStudent
-            ? '6자리 PIN'
-            : '비밀번호를 입력하세요.';
-
-    $('password').inputMode =
-        isStudent ? 'numeric' : 'text';
-
-    $('password').maxLength =
-        isStudent ? 6 : 128;
-
-    $('password').value = '';
-
-    $('password').type = 'password';
-
-    $('togglePassword').textContent = '보기';
-
-    clearError();
-
-}
-
-document.querySelectorAll('.role-tab')
-    .forEach(button => {
-
-        button.addEventListener('click', () => {
-
-            if (!submitting) {
-                selectRole(button.dataset.role);
-            }
-
-        });
-
-    });
-
-
-// ========================================
-// 숫자 입력 제한
-// ========================================
-
-$('studentId').addEventListener(
-    'input',
-    event => {
-
-        event.target.value =
-            event.target.value
-                .replace(/\D/g, '')
-                .slice(0, 2);
-
-    }
-);
-
-$('password').addEventListener(
-    'input',
-    event => {
-
-        if (selectedRole === 'student') {
-
-            event.target.value =
-                event.target.value
-                    .replace(/\D/g, '')
-                    .slice(0, 6);
-
-        }
-
-    }
-);
 
 
 // ========================================
@@ -407,6 +258,11 @@ $('togglePassword').addEventListener(
 
         $('togglePassword').textContent =
             visible ? '보기' : '숨기기';
+
+        $('togglePassword').setAttribute(
+            'aria-pressed',
+            String(!visible)
+        );
 
     }
 );
@@ -432,6 +288,16 @@ function clearError() {
 
 }
 
+$('loginName').addEventListener(
+    'input',
+    clearError
+);
+
+$('password').addEventListener(
+    'input',
+    clearError
+);
+
 
 // ========================================
 // 로그인 처리
@@ -447,42 +313,21 @@ $('loginForm').addEventListener(
 
         clearError();
 
-        const loginId =
-            selectedRole === 'student'
-                ? $('studentId').value.trim()
-                : selectedRole;
+        const loginName =
+            $('loginName').value
+                .normalize('NFC')
+                .trim();
 
         const password =
             $('password').value;
 
-        if (selectedRole === 'student') {
+        if (!loginName) {
 
-            const number = Number(loginId);
+            showError(
+                '이름을 입력하세요.'
+            );
 
-            if (
-                !/^\d{1,2}$/.test(loginId) ||
-                number < 1 ||
-                number > 29 ||
-                number === 7
-            ) {
-
-                showError(
-                    '올바른 학번을 입력하세요.'
-                );
-
-                return;
-
-            }
-
-            if (!/^\d{6}$/.test(password)) {
-
-                showError(
-                    'PIN은 숫자 6자리입니다.'
-                );
-
-                return;
-
-            }
+            return;
 
         }
 
@@ -500,12 +345,16 @@ $('loginForm').addEventListener(
 
         $('submitButton').disabled = true;
 
+        $('loginName').disabled = true;
+
+        $('password').disabled = true;
+
         $('submitButton').textContent =
             '로그인 중...';
 
         try {
 
-            await login(loginId, password);
+            await login(loginName, password);
 
         } catch (error) {
 
@@ -519,6 +368,10 @@ $('loginForm').addEventListener(
             submitting = false;
 
             $('submitButton').disabled = false;
+
+            $('loginName').disabled = false;
+
+            $('password').disabled = false;
 
             $('submitButton').textContent =
                 '로그인';
@@ -543,7 +396,11 @@ async function initialize() {
 
             const profile = await getProfile();
 
-            if (profile) {
+            if (
+                profile &&
+                ['student', 'admin', 'display']
+                    .includes(profile.role)
+            ) {
 
                 redirectByRole(profile.role);
 
@@ -571,11 +428,10 @@ async function initialize() {
 
 }
 
-selectRole('student');
-
 initialize();
 
 </script>
 
 </body>
+
 </html>
