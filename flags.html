@@ -1479,3 +1479,118 @@ init();
 
 </body>
 </html>
+
+
+<script type="module">
+
+import { supabase } from './js/config.js';
+
+const accessScreen = document.createElement('div');
+
+accessScreen.style.cssText = `
+    position:fixed;
+    inset:0;
+    z-index:99999;
+    background:#0b1120;
+    color:white;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    padding:24px;
+`;
+
+accessScreen.innerHTML = `
+    <h1>접속 확인 중...</h1>
+`;
+
+document.body.appendChild(accessScreen);
+
+let checkingAccess = false;
+
+async function checkFlagAccess() {
+
+    if (checkingAccess) return;
+
+    checkingAccess = true;
+
+    try {
+
+        const {data,error} =
+            await supabase.rpc('flag_access');
+
+        if (error || !data) {
+            throw error || new Error('접속 확인 실패');
+        }
+
+        if (data.can_join || data.can_review) {
+
+            accessScreen.style.display = 'none';
+
+            return;
+
+        }
+
+        accessScreen.style.display = 'flex';
+
+        const backPage =
+            data.role === 'admin'
+
+            ? 'admin.html'
+
+            : data.role === 'display'
+
+                ? 'display.html'
+
+                : 'student.html';
+
+        accessScreen.innerHTML = `
+
+            <h1>참여 불가</h1>
+
+            <p>
+                현재 참여 가능한
+                만국기 게임이 없습니다.
+            </p>
+
+            <a href="${backPage}"
+               style="
+                   padding:14px 30px;
+                   background:#2563eb;
+                   color:white;
+                   border-radius:10px;
+                   text-decoration:none;
+                   margin-top:20px;
+               ">
+                돌아가기
+            </a>
+
+        `;
+
+    } catch(error) {
+
+        accessScreen.style.display = 'flex';
+
+        accessScreen.innerHTML = `
+            <h1>접속 확인 중</h1>
+            <p>서버에 다시 연결하고 있습니다.</p>
+            <a href="index.html"
+               style="color:white">
+                로그인 화면으로
+            </a>
+        `;
+
+    } finally {
+
+        checkingAccess = false;
+
+    }
+
+}
+
+checkFlagAccess();
+
+setInterval(checkFlagAccess, 1000);
+
+</script>
