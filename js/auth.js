@@ -1,63 +1,68 @@
 import { supabase } from './config.js';
 
-const DOMAIN = 'class3-game.example';
-
 const ROLE_PAGES = {
-
     student: './student.html',
-
     admin: './admin.html',
-
     display: './display.html'
-
 };
 
 
 // =========================================
-// 로그인
+// 이름 기반 로그인
 // =========================================
 
 export async function login(loginId, password) {
 
-    loginId = String(loginId)
-        .trim()
-        .toLowerCase();
+    const loginName = String(loginId)
+        .normalize('NFC')
+        .trim();
 
     password = String(password);
 
-    if (/^\d{1,2}$/.test(loginId)) {
-
-        loginId = loginId.padStart(2, '0');
-
+    if (!loginName) {
+        throw new Error(
+            '이름을 입력하세요.'
+        );
     }
 
-    const studentNumber = Number(loginId);
+    if (!password) {
+        throw new Error(
+            '비밀번호를 입력하세요.'
+        );
+    }
 
-    const validStudent =
-        /^\d{2}$/.test(loginId) &&
-        studentNumber >= 1 &&
-        studentNumber <= 29 &&
-        studentNumber !== 7;
+    const {
+        data: email,
+        error: lookupError
+    } = await supabase.rpc(
+        'resolve_login_email',
+        {
+            p_login: loginName
+        }
+    );
 
-    const validStaff =
-        loginId === 'admin' ||
-        loginId === 'display';
+    if (lookupError) {
 
-    if (!validStudent && !validStaff) {
+        console.error(lookupError);
 
         throw new Error(
-            '올바른 학번 또는 계정을 입력하세요.'
+            '로그인 서버에 연결하지 못했습니다.'
         );
 
     }
 
-    const email = `${loginId}@${DOMAIN}`;
+    if (!email) {
+
+        throw new Error(
+            '이름 또는 비밀번호가 올바르지 않습니다.'
+        );
+
+    }
 
     const { error } =
         await supabase.auth.signInWithPassword({
 
             email,
-
             password
 
         });
@@ -65,19 +70,31 @@ export async function login(loginId, password) {
     if (error) {
 
         throw new Error(
-            '계정 또는 비밀번호가 올바르지 않습니다.'
+            '이름 또는 비밀번호가 올바르지 않습니다.'
         );
 
     }
 
-    const profile = await getProfile();
+    let profile;
 
-    if (!profile) {
+    try {
+
+        profile = await getProfile();
+
+    } catch (error) {
+
+        await supabase.auth.signOut();
+
+        throw error;
+
+    }
+
+    if (!profile || !ROLE_PAGES[profile.role]) {
 
         await supabase.auth.signOut();
 
         throw new Error(
-            '등록되지 않은 계정입니다.'
+            '계정 권한이 등록되지 않았습니다.'
         );
 
     }
@@ -99,6 +116,8 @@ export async function getProfile() {
         await supabase.rpc('get_my_profile');
 
     if (error) {
+
+        console.error(error);
 
         throw new Error(
             '사용자 정보를 불러오지 못했습니다.'
@@ -241,11 +260,15 @@ export async function changePassword(
     newPassword
 ) {
 
+    newPassword = String(newPassword);
+
     const profile = await getProfile();
 
     if (!profile) {
 
-        throw new Error('로그인이 필요합니다.');
+        throw new Error(
+            '로그인이 필요합니다.'
+        );
 
     }
 
@@ -296,6 +319,7 @@ export async function changePassword(
 export function watchAuth() {
 
     return supabase.auth.onAuthStateChange(
+
         (event) => {
 
             if (event === 'SIGNED_OUT') {
@@ -307,6 +331,7 @@ export function watchAuth() {
             }
 
         }
+
     );
 
 }
