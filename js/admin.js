@@ -1768,20 +1768,15 @@ function renderAttendance() {
 
                         .map(([key, label]) => `
 
-                            <option
+<option
 
-                                value="${key}"
+    value="${key}"
 
-                                ${status === key ? 'selected' : ''}
+    ${status === key ? 'selected' : ''}>
 
-                                ${key === 'unchecked' &&
-                                  status !== 'unchecked'
-                                    ? 'disabled'
-                                    : ''}>
+    ${label}
 
-                                ${label}
-
-                            </option>
+</option>
 
                         `).join('')}
 
@@ -1827,7 +1822,7 @@ async function changeAttendance(id, status, select) {
 
     const day = $('attendanceDate').value;
 
-    if (!day || status === 'unchecked') return;
+    if (!day) return;
 
     if (day > today()) {
 
