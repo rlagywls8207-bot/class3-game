@@ -1,0 +1,3359 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width,
+               initial-scale=1.0">
+
+<meta name="theme-color" content="#10141e">
+
+<title>3반게임 | 관리자</title>
+
+<link rel="stylesheet" href="./css/style.css">
+
+<style>
+
+/* ========================================
+   01. 관리자 기본 레이아웃
+======================================== */
+
+body {
+    margin: 0;
+    background: var(--bg);
+}
+
+.admin-app {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 20px 16px 110px;
+}
+
+.admin-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.admin-header h1 {
+    font-size: 30px;
+    margin: 7px 0;
+}
+
+.admin-page {
+    display: none;
+}
+
+.admin-page.active {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.admin-panel {
+    padding: 18px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 13px;
+}
+
+.admin-section-title {
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 14px;
+}
+
+.admin-description {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.7;
+}
+
+.admin-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.admin-field label {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.admin-field input,
+.admin-field select,
+.admin-field textarea {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.admin-field textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+.admin-app button {
+    min-height: 44px;
+}
+
+.admin-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.admin-list-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+
+    background: var(--panel2);
+    border-radius: 10px;
+    padding: 14px;
+}
+
+.admin-list-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.admin-list-title {
+    font-size: 16px;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+}
+
+.admin-list-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+}
+
+.admin-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.admin-actions button {
+    flex: 1;
+}
+
+
+/* ========================================
+   02. 대시보드
+======================================== */
+
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.dashboard-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 16px;
+}
+
+.dashboard-label {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.dashboard-value {
+    font-size: clamp(22px, 5vw, 34px);
+    font-weight: 900;
+    margin-top: 12px;
+}
+
+.dashboard-detail {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 8px;
+}
+
+.management-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.management-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+
+    gap: 10px;
+    min-height: 130px;
+
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+
+    padding: 17px;
+}
+
+.management-symbol {
+    font-size: 29px;
+    color: var(--accent);
+}
+
+.management-title {
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.management-description {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+
+/* ========================================
+   03. 하단 메뉴
+======================================== */
+
+.admin-bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+
+    transform: translateX(-50%);
+
+    width: 100%;
+    max-width: 1000px;
+
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+
+    padding: 8px 6px;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+
+    box-sizing: border-box;
+
+    z-index: 50;
+}
+
+.admin-nav-button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    gap: 5px;
+
+    background: transparent;
+    border: none;
+
+    color: var(--muted);
+    font-size: 11px;
+
+    padding: 8px 2px;
+}
+
+.admin-nav-button.active {
+    color: var(--accent);
+}
+
+.admin-nav-symbol {
+    font-size: 23px;
+}
+
+
+/* ========================================
+   04. 학생 관리
+======================================== */
+
+.student-admin-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    background: var(--panel2);
+    border-radius: 10px;
+    padding: 14px;
+}
+
+.student-avatar {
+    width: 43px;
+    height: 43px;
+
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: var(--panel);
+    border: 2px solid var(--team, var(--line));
+    border-radius: 50%;
+
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.student-admin-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.student-admin-name {
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.student-admin-team {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 5px;
+}
+
+.student-admin-points {
+    font-size: 15px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.ability-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+}
+
+.ability-field {
+    background: var(--panel2);
+    padding: 13px;
+    border-radius: 10px;
+}
+
+.ability-field label {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 10px;
+}
+
+.ability-field input {
+    width: 100%;
+    box-sizing: border-box;
+    font-size: 21px;
+    font-weight: 800;
+}
+
+
+/* ========================================
+   05. 팀 관리
+======================================== */
+
+.team-admin-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.team-admin-card {
+    background: var(--panel2);
+    border-top: 4px solid var(--team);
+    border-radius: 11px;
+    padding: 15px;
+}
+
+.team-admin-title {
+    color: var(--team);
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 10px;
+}
+
+.team-admin-member {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+}
+
+.team-admin-member:last-child {
+    border-bottom: none;
+}
+
+.team-admin-total {
+    padding-top: 13px;
+    margin-top: 8px;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+.balance-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+.balance-table th,
+.balance-table td {
+    text-align: center;
+    padding: 11px 6px;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+}
+
+.balance-table th {
+    color: var(--muted);
+}
+
+.warning-panel {
+    background: #3e3423;
+    border: 1px solid #796032;
+    color: #f3d394;
+    border-radius: 10px;
+    padding: 14px;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+
+/* ========================================
+   06. 출석 관리
+======================================== */
+
+.attendance-admin-summary {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 7px;
+}
+
+.attendance-summary-card {
+    text-align: center;
+    background: var(--panel2);
+    border-radius: 9px;
+    padding: 12px 3px;
+}
+
+.attendance-summary-label {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.attendance-summary-value {
+    font-size: 23px;
+    font-weight: 900;
+    margin-top: 7px;
+}
+
+.attendance-admin-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.attendance-admin-row:last-child {
+    border-bottom: none;
+}
+
+.attendance-admin-row select {
+    width: 125px;
+    flex-shrink: 0;
+}
+
+.status-present {
+    color: var(--green);
+}
+
+.status-late,
+.status-early,
+.status-late_early {
+    color: var(--yellow);
+}
+
+.status-absent {
+    color: var(--red);
+}
+
+
+/* ========================================
+   07. 게임 관리
+======================================== */
+
+.game-admin-card {
+    background: var(--panel2);
+    border-radius: 11px;
+    padding: 16px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.game-admin-title {
+    font-size: 20px;
+    font-weight: 800;
+}
+
+.game-admin-meta {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.game-status-badge {
+    font-size: 12px;
+    padding: 5px 9px;
+    border-radius: 20px;
+    background: var(--panel);
+}
+
+.game-status-badge.running {
+    color: var(--green);
+}
+
+.game-status-badge.finished {
+    color: var(--accent);
+}
+
+.category-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.category-card {
+    background: var(--panel2);
+    border-radius: 10px;
+    padding: 14px;
+}
+
+.category-name {
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.category-count {
+    font-size: 24px;
+    font-weight: 900;
+    margin-top: 10px;
+}
+
+
+/* ========================================
+   08. 포인트 관리
+======================================== */
+
+.point-amount {
+    font-size: 19px;
+    font-weight: 900;
+    white-space: nowrap;
+}
+
+.point-positive {
+    color: var(--green);
+}
+
+.point-negative {
+    color: var(--red);
+}
+
+.point-preview {
+    background: var(--panel2);
+    padding: 16px;
+    border-radius: 10px;
+    text-align: center;
+}
+
+.point-preview-value {
+    font-size: 30px;
+    font-weight: 900;
+    margin-top: 8px;
+}
+
+.point-source {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 6px;
+}
+
+
+/* ========================================
+   09. 투표 관리
+======================================== */
+
+.poll-card {
+    background: var(--panel2);
+    border-radius: 11px;
+    padding: 16px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.vote-result-row {
+    display: grid;
+    grid-template-columns: 90px minmax(0, 1fr) 35px;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+}
+
+.vote-result-name {
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.vote-result-bar {
+    height: 13px;
+    border-radius: 20px;
+    background: var(--bg);
+    overflow: hidden;
+}
+
+.vote-result-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: inherit;
+}
+
+.vote-result-count {
+    font-size: 14px;
+    text-align: right;
+    font-weight: 800;
+}
+
+
+/* ========================================
+   10. 종이 뽑기 관리
+======================================== */
+
+.prize-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 75px 42px;
+    gap: 8px;
+    align-items: center;
+}
+
+.prize-row input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.lottery-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.lottery-summary-card {
+    text-align: center;
+    background: var(--panel2);
+    padding: 15px 5px;
+    border-radius: 10px;
+}
+
+.lottery-summary-value {
+    font-size: 25px;
+    font-weight: 900;
+    margin-top: 9px;
+}
+
+
+/* ========================================
+   11. 시즌 관리
+======================================== */
+
+.season-ranking-row {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) 70px 65px;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.season-ranking-rank {
+    font-size: 21px;
+    font-weight: 900;
+}
+
+.season-ranking-name {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.season-ranking-points {
+    font-size: 14px;
+    font-weight: 800;
+    text-align: right;
+}
+
+.season-ranking-mvp {
+    font-size: 12px;
+    color: var(--yellow);
+    text-align: right;
+}
+
+
+/* ========================================
+   12. 팝업
+======================================== */
+
+.admin-dialog {
+    position: fixed;
+    inset: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: rgba(0, 0, 0, .8);
+
+    padding: 16px;
+
+    z-index: 100;
+}
+
+.admin-dialog-content {
+    width: 100%;
+    max-width: 560px;
+    max-height: 88dvh;
+
+    overflow-y: auto;
+
+    box-sizing: border-box;
+
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 17px;
+
+    padding: 20px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.admin-dialog-content.wide {
+    max-width: 850px;
+}
+
+.admin-dialog-title {
+    font-size: 22px;
+    font-weight: 800;
+}
+
+.admin-selection-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.admin-selection-student {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    gap: 5px;
+    min-height: 70px;
+
+    padding: 8px 3px;
+    font-size: 13px;
+}
+
+.admin-selection-student.selected {
+    background: #174c3d;
+    border-color: var(--green);
+}
+
+.admin-toast {
+    position: fixed;
+
+    bottom: 100px;
+    left: 50%;
+
+    transform: translateX(-50%);
+
+    max-width: 90vw;
+
+    background: #34456e;
+    color: white;
+
+    padding: 14px 22px;
+    border-radius: 12px;
+
+    text-align: center;
+    font-size: 14px;
+    font-weight: 700;
+
+    z-index: 200;
+}
+
+
+/* ========================================
+   13. 로딩 및 연결 상태
+======================================== */
+
+.admin-loading {
+    position: fixed;
+    inset: 0;
+
+    background: var(--bg);
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    gap: 18px;
+
+    z-index: 300;
+}
+
+.admin-spinner {
+    width: 35px;
+    height: 35px;
+
+    border: 4px solid var(--line);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+
+    animation: spin .8s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.connection-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--muted);
+}
+
+.connection-dot.connected {
+    background: var(--green);
+}
+
+.connection-dot.disconnected {
+    background: var(--red);
+}
+
+
+/* ========================================
+   14. 반응형 화면
+======================================== */
+
+@media (min-width: 760px) {
+
+    .admin-app {
+        padding: 30px 25px 110px;
+    }
+
+    .dashboard-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .management-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .team-admin-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .category-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .admin-selection-grid {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+
+}
+
+@media (max-width: 360px) {
+
+    .admin-app {
+        padding-left: 10px;
+        padding-right: 10px;
+    }
+
+    .admin-panel {
+        padding: 12px;
+    }
+
+    .management-card {
+        padding: 12px;
+    }
+
+    .student-admin-card {
+        padding: 10px;
+        gap: 8px;
+    }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+
+<!-- ====================================
+     로딩 화면
+===================================== -->
+
+<div id="loadingScreen"
+     class="admin-loading">
+
+    <div class="brand">
+        3반게임
+    </div>
+
+    <div class="admin-spinner"></div>
+
+    <p id="loadingMessage"
+       class="muted">
+
+        관리자 화면을 불러오는 중...
+
+    </p>
+
+</div>
+
+
+<!-- ====================================
+     관리자 메인 화면
+===================================== -->
+
+<div id="adminApp"
+     class="admin-app"
+     hidden>
+
+    <header class="admin-header">
+
+        <div>
+
+            <div class="eyebrow">
+
+                CLASS 3 · ADMIN
+
+            </div>
+
+            <h1 id="pageTitle">
+
+                관리자 대시보드
+
+            </h1>
+
+            <div class="row">
+
+                <span id="connectionDot"
+                      class="connection-dot">
+                </span>
+
+                <small id="connectionStatus">
+
+                    연결 확인 중
+
+                </small>
+
+            </div>
+
+        </div>
+
+        <button id="refreshButton"
+                aria-label="새로고침">
+
+            ↻
+
+        </button>
+
+    </header>
+
+    <p id="globalError"
+       class="error-message"
+       role="alert"
+       hidden>
+    </p>
+
+
+    <!-- =================================
+         01. 관리자 홈
+    ================================== -->
+
+    <section id="page-home"
+             class="admin-page active">
+
+        <div class="dashboard-grid">
+
+            <div class="dashboard-card">
+
+                <div class="dashboard-label">
+
+                    오늘 출석
+
+                </div>
+
+                <div id="dashboardAttendance"
+                     class="dashboard-value">
+
+                    0 / 28명
+
+                </div>
+
+                <div id="dashboardAttendanceDetail"
+                     class="dashboard-detail">
+
+                    출석률 0%
+
+                </div>
+
+            </div>
+
+            <div class="dashboard-card">
+
+                <div class="dashboard-label">
+
+                    오늘의 게임
+
+                </div>
+
+                <div id="dashboardGames"
+                     class="dashboard-value">
+
+                    0개
+
+                </div>
+
+                <div id="dashboardGamesDetail"
+                     class="dashboard-detail">
+
+                    완료 0개
+
+                </div>
+
+            </div>
+
+            <div class="dashboard-card">
+
+                <div class="dashboard-label">
+
+                    진행 중인 투표
+
+                </div>
+
+                <div id="dashboardPolls"
+                     class="dashboard-value">
+
+                    0개
+
+                </div>
+
+                <div class="dashboard-detail">
+
+                    팀장 및 MVP
+
+                </div>
+
+            </div>
+
+            <div class="dashboard-card">
+
+                <div class="dashboard-label">
+
+                    시즌 종료까지
+
+                </div>
+
+                <div id="dashboardSeason"
+                     class="dashboard-value">
+
+                    D--
+
+                </div>
+
+                <div id="dashboardSeasonDate"
+                     class="dashboard-detail">
+
+                    2026.12.30
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <h2 class="admin-section-title">
+
+            관리 메뉴
+
+        </h2>
+
+        <div class="management-grid">
+
+            <button class="management-card"
+                    data-go="students">
+
+                <span class="management-symbol">♙</span>
+
+                <span class="management-title">
+
+                    학생 관리
+
+                </span>
+
+                <span class="management-description">
+
+                    학생 정보 및 능력치
+
+                </span>
+
+            </button>
+
+            <button class="management-card"
+                    data-go="teams">
+
+                <span class="management-symbol">▦</span>
+
+                <span class="management-title">
+
+                    팀 관리
+
+                </span>
+
+                <span class="management-description">
+
+                    팀 편성 및 팀장 선출
+
+                </span>
+
+            </button>
+
+            <button class="management-card"
+                    data-go="attendance">
+
+                <span class="management-symbol">✓</span>
+
+                <span class="management-title">
+
+                    출석 관리
+
+                </span>
+
+                <span class="management-description">
+
+                    날짜별 출석 기록
+
+                </span>
+
+            </button>
+
+            <button class="management-card"
+                    data-go="games">
+
+                <span class="management-symbol">▶</span>
+
+                <span class="management-title">
+
+                    게임 관리
+
+                </span>
+
+                <span class="management-description">
+
+                    게임 제작 및 결과 확정
+
+                </span>
+
+            </button>
+
+            <button class="management-card"
+                    data-go="points">
+
+                <span class="management-symbol">P</span>
+
+                <span class="management-title">
+
+                    포인트 관리
+
+                </span>
+
+                <span class="management-description">
+
+                    개인 포인트 지급 및 차감
+
+                </span>
+
+            </button>
+
+            <button class="management-card"
+                    data-go="votes">
+
+                <span class="management-symbol">☑</span>
+
+                <span class="management-title">
+
+                    투표 관리
+
+                </span>
+
+                <span class="management-description">
+
+                    팀장 및 MVP 투표
+
+                </span>
+
+            </button>
+
+            <button class="management-card"
+                    data-go="lottery">
+
+                <span class="management-symbol">◇</span>
+
+                <span class="management-title">
+
+                    뽑기 관리
+
+                </span>
+
+                <span class="management-description">
+
+                    경품 및 꽝 설정
+
+                </span>
+
+            </button>
+
+            <button class="management-card"
+                    data-go="season">
+
+                <span class="management-symbol">★</span>
+
+                <span class="management-title">
+
+                    시즌 관리
+
+                </span>
+
+                <span class="management-description">
+
+                    최종 순위 및 기록
+
+                </span>
+
+            </button>
+
+        </div>
+
+        <div id="dashboardRunningGame"
+             class="admin-panel"
+             hidden>
+
+            <div class="row between">
+
+                <strong style="color:var(--green)">
+
+                    ● 진행 중인 게임
+
+                </strong>
+
+                <button data-go="games">
+
+                    관리
+
+                </button>
+
+            </div>
+
+            <h2 id="dashboardRunningTitle"
+                style="margin-top:12px">
+            </h2>
+
+        </div>
+
+        <button id="openDisplayButton"
+                class="primary full">
+
+            공용 전자칠판 열기
+
+        </button>
+
+        <p class="creator"
+           style="text-align:center">
+
+            Made by hyojin
+
+        </p>
+
+    </section>
+
+
+    <!-- =================================
+         02. 학생 관리
+    ================================== -->
+
+    <section id="page-students"
+             class="admin-page">
+
+        <div class="admin-panel stack">
+
+            <div class="row between">
+
+                <h2>학생 목록</h2>
+
+                <span id="studentCount"
+                      class="badge">
+
+                    28명
+
+                </span>
+
+            </div>
+
+            <input id="studentSearch"
+                   type="search"
+                   placeholder="학번 또는 이름 검색">
+
+            <div class="grid-2">
+
+                <select id="studentTeamFilter">
+
+                    <option value="all">
+
+                        전체 팀
+
+                    </option>
+
+                    <option value="unassigned">
+
+                        미편성 학생
+
+                    </option>
+
+                </select>
+
+                <select id="studentSort">
+
+                    <option value="id">
+
+                        학번순
+
+                    </option>
+
+                    <option value="points">
+
+                        포인트순
+
+                    </option>
+
+                    <option value="mvp">
+
+                        MVP 횟수순
+
+                    </option>
+
+                    <option value="ability">
+
+                        능력치 합계순
+
+                    </option>
+
+                </select>
+
+            </div>
+
+        </div>
+
+        <div id="studentAdminList"
+             class="admin-list">
+
+            <p class="empty">
+
+                학생 정보를 불러오는 중입니다.
+
+            </p>
+
+        </div>
+
+        <p class="admin-description">
+
+            학생의 6가지 능력치는 관리자에게만
+            표시됩니다.
+
+        </p>
+
+    </section>
+
+
+    <!-- =================================
+         03. 팀 관리
+    ================================== -->
+
+    <section id="page-teams"
+             class="admin-page">
+
+        <div class="admin-panel stack">
+
+            <div class="row between">
+
+                <h2>팀 편성</h2>
+
+                <span id="teamLockStatus"
+                      class="badge">
+
+                    미확정
+
+                </span>
+
+            </div>
+
+            <p class="admin-description">
+
+                28명의 학생을 7명씩 4개 팀으로
+                나눕니다.
+
+                6가지 능력치의 팀 간 편차를
+                최소화하는 방향으로 자동 편성합니다.
+
+            </p>
+
+            <div id="teamAssignmentControls"
+                 class="stack">
+
+                <button id="generateTeamsButton"
+                        class="primary full">
+
+                    자동 팀 편성
+
+                </button>
+
+                <button id="regenerateTeamsButton"
+                        hidden>
+
+                    다른 조합 생성
+
+                </button>
+
+                <button id="confirmTeamsButton"
+                        class="success full"
+                        hidden>
+
+                    현재 팀 편성 확정
+
+                </button>
+
+            </div>
+
+            <div id="teamLockedNotice"
+                 class="warning-panel"
+                 hidden>
+
+                팀 편성이 확정되었습니다.
+                시즌 중에는 팀을 다시 편성할 수 없습니다.
+
+            </div>
+
+        </div>
+
+        <div id="teamAdminGrid"
+             class="team-admin-grid">
+        </div>
+
+        <div id="teamBalancePanel"
+             class="admin-panel"
+             hidden>
+
+            <h2 class="admin-section-title">
+
+                팀별 능력치 비교
+
+            </h2>
+
+            <div class="table-wrap">
+
+                <table class="balance-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>능력치</th>
+                            <th id="balanceTeam1">A팀</th>
+                            <th id="balanceTeam2">B팀</th>
+                            <th id="balanceTeam3">C팀</th>
+                            <th id="balanceTeam4">D팀</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="teamBalanceBody">
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <p id="teamBalanceScore"
+               class="admin-description"
+               style="margin-top:12px">
+            </p>
+
+        </div>
+
+        <div class="admin-panel stack">
+
+            <h2>팀장 선출</h2>
+
+            <p class="admin-description">
+
+                팀 편성 확정 후 팀별 투표를 진행합니다.
+                선출된 팀장은 개인 화면에서
+                팀 이름을 설정할 수 있습니다.
+
+            </p>
+
+            <button id="createLeaderPollsButton"
+                    class="primary">
+
+                팀장 투표 시작
+
+            </button>
+
+            <button data-go="votes">
+
+                투표 현황 확인
+
+            </button>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================
+         04. 출석 관리
+    ================================== -->
+
+    <section id="page-attendance"
+             class="admin-page">
+
+        <div class="admin-panel stack">
+
+            <div class="row between">
+
+                <h2>출석 날짜</h2>
+
+                <button id="attendanceTodayButton">
+
+                    오늘
+
+                </button>
+
+            </div>
+
+            <input id="attendanceDate"
+                   type="date">
+
+            <div class="row">
+
+                <button id="previousAttendanceDay"
+                        style="flex:1">
+
+                    ◀ 이전 날짜
+
+                </button>
+
+                <button id="nextAttendanceDay"
+                        style="flex:1">
+
+                    다음 날짜 ▶
+
+                </button>
+
+            </div>
+
+        </div>
+
+        <div class="attendance-admin-summary">
+
+            <div class="attendance-summary-card">
+
+                <div class="attendance-summary-label">
+
+                    출석
+
+                </div>
+
+                <div id="attendancePresentCount"
+                     class="attendance-summary-value"
+                     style="color:var(--green)">
+
+                    0
+
+                </div>
+
+            </div>
+
+            <div class="attendance-summary-card">
+
+                <div class="attendance-summary-label">
+
+                    지각
+
+                </div>
+
+                <div id="attendanceLateCount"
+                     class="attendance-summary-value"
+                     style="color:var(--yellow)">
+
+                    0
+
+                </div>
+
+            </div>
+
+            <div class="attendance-summary-card">
+
+                <div class="attendance-summary-label">
+
+                    조퇴 포함
+
+                </div>
+
+                <div id="attendanceEarlyCount"
+                     class="attendance-summary-value"
+                     style="color:var(--yellow)">
+
+                    0
+
+                </div>
+
+            </div>
+
+            <div class="attendance-summary-card">
+
+                <div class="attendance-summary-label">
+
+                    결석
+
+                </div>
+
+                <div id="attendanceAbsentCount"
+                     class="attendance-summary-value"
+                     style="color:var(--red)">
+
+                    0
+
+                </div>
+
+            </div>
+
+            <div class="attendance-summary-card">
+
+                <div class="attendance-summary-label">
+
+                    미확인
+
+                </div>
+
+                <div id="attendanceUncheckedCount"
+                     class="attendance-summary-value">
+
+                    0
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="admin-panel stack">
+
+            <div class="row between">
+
+                <h2>출석 기록</h2>
+
+                <select id="attendanceTeamFilter"
+                        style="width:auto">
+
+                    <option value="all">
+
+                        전체 팀
+
+                    </option>
+
+                </select>
+
+            </div>
+
+            <div id="attendanceAdminList">
+            </div>
+
+        </div>
+
+        <div class="admin-panel stack">
+
+            <h2>일괄 처리</h2>
+
+            <p class="admin-description">
+
+                아직 출석 기록이 없는 학생만
+                일괄 처리합니다.
+
+                기존에 기록된 학생의 상태는
+                변경하지 않습니다.
+
+            </p>
+
+            <button id="markUncheckedPresentButton"
+                    class="success">
+
+                미확인 학생 전원 출석
+
+            </button>
+
+            <button id="markUncheckedAbsentButton"
+                    class="danger">
+
+                미확인 학생 전원 결석
+
+            </button>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================
+         05. 게임 관리
+    ================================== -->
+
+    <section id="page-games"
+             class="admin-page">
+
+        <button id="createGameButton"
+                class="primary full">
+
+            + 새로운 게임 제작
+
+        </button>
+
+        <div class="admin-panel stack">
+
+            <h2>게임 카테고리 현황</h2>
+
+            <p class="admin-description">
+
+                진행이 완료된 포인트 게임을 기준으로
+                상대적으로 적게 진행한 카테고리를
+                추천합니다.
+
+            </p>
+
+            <div id="categoryRecommendation"
+                 class="panel">
+
+                추천 카테고리를 확인하는 중입니다.
+
+            </div>
+
+            <div id="categoryGrid"
+                 class="category-grid">
+            </div>
+
+        </div>
+
+        <div class="admin-panel stack">
+
+            <h2>게임 목록</h2>
+
+            <input id="gameSearch"
+                   type="search"
+                   placeholder="게임 이름 검색">
+
+            <div class="grid-2">
+
+                <select id="gameStatusFilter">
+
+                    <option value="all">전체 상태</option>
+                    <option value="planned">진행 예정</option>
+                    <option value="running">진행 중</option>
+                    <option value="finished">진행 완료</option>
+
+                </select>
+
+                <select id="gameKindFilter">
+
+                    <option value="all">전체 유형</option>
+                    <option value="point">포인트 게임</option>
+                    <option value="cleaning">청소 게임</option>
+
+                </select>
+
+            </div>
+
+            <div class="grid-2">
+
+                <input id="gameDateFilter"
+                       type="date"
+                       aria-label="게임 날짜">
+
+                <button id="clearGameDateFilter">
+
+                    날짜 필터 해제
+
+                </button>
+
+            </div>
+
+        </div>
+
+        <div id="gameAdminList"
+             class="admin-list">
+        </div>
+
+    </section>
+
+
+    <!-- =================================
+         06. 포인트 관리
+    ================================== -->
+
+    <section id="page-points"
+             class="admin-page">
+
+        <div class="admin-panel stack">
+
+            <h2>개인 포인트 지급 및 차감</h2>
+
+            <div class="admin-field">
+
+                <label for="pointStudentSelect">
+
+                    대상 학생
+
+                </label>
+
+                <select id="pointStudentSelect">
+
+                    <option value="">
+
+                        학생을 선택하세요.
+
+                    </option>
+
+                </select>
+
+            </div>
+
+            <div class="point-preview">
+
+                <small>현재 누적 포인트</small>
+
+                <div id="selectedStudentPoints"
+                     class="point-preview-value">
+
+                    — P
+
+                </div>
+
+            </div>
+
+            <div class="admin-field">
+
+                <label for="pointAmount">
+
+                    변경할 포인트
+
+                </label>
+
+                <input id="pointAmount"
+                       type="number"
+                       step="1"
+                       placeholder="예: 30 또는 -10">
+
+            </div>
+
+            <div class="grid-4">
+
+                <button data-point-amount="10">
+
+                    +10
+
+                </button>
+
+                <button data-point-amount="30">
+
+                    +30
+
+                </button>
+
+                <button data-point-amount="-10">
+
+                    -10
+
+                </button>
+
+                <button data-point-amount="-30">
+
+                    -30
+
+                </button>
+
+            </div>
+
+            <div class="admin-field">
+
+                <label for="pointReason">
+
+                    지급 또는 차감 사유
+
+                </label>
+
+                <textarea id="pointReason"
+                          maxlength="300"
+                          placeholder="포인트 변경 사유를 입력하세요.">
+                </textarea>
+
+            </div>
+
+            <div class="point-preview">
+
+                <small>변경 후 예상 포인트</small>
+
+                <div id="pointAfterPreview"
+                     class="point-preview-value">
+
+                    — P
+
+                </div>
+
+            </div>
+
+            <p id="pointFormError"
+               class="error-message"
+               hidden>
+            </p>
+
+            <button id="saveTeacherPointsButton"
+                    class="primary full">
+
+                포인트 변경 확정
+
+            </button>
+
+        </div>
+
+        <div class="admin-panel stack">
+
+            <div class="row between">
+
+                <h2>포인트 변경 기록</h2>
+
+                <button id="refreshPointsButton">
+
+                    갱신
+
+                </button>
+
+            </div>
+
+            <select id="pointHistoryStudent">
+
+                <option value="all">
+
+                    전체 학생
+
+                </option>
+
+            </select>
+
+            <select id="pointHistorySource">
+
+                <option value="all">
+
+                    전체 지급 유형
+
+                </option>
+
+                <option value="attendance">
+
+                    출석
+
+                </option>
+
+                <option value="game">
+
+                    게임
+
+                </option>
+
+                <option value="mvp">
+
+                    MVP
+
+                </option>
+
+                <option value="teacher">
+
+                    관리자 지급 및 차감
+
+                </option>
+
+            </select>
+
+            <div id="pointHistoryList"
+                 class="admin-list">
+            </div>
+
+            <button id="loadMorePointsButton">
+
+                더 불러오기
+
+            </button>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================
+         07. 투표 관리
+    ================================== -->
+
+    <section id="page-votes"
+             class="admin-page">
+
+        <div class="admin-panel stack">
+
+            <h2>투표 생성</h2>
+
+            <button id="voteCreateLeaderButton">
+
+                팀장 선출 투표 시작
+
+            </button>
+
+            <div class="admin-field">
+
+                <label for="mvpGameSelect">
+
+                    MVP 투표 대상 게임
+
+                </label>
+
+                <select id="mvpGameSelect">
+
+                    <option value="">
+
+                        완료된 포인트 게임 선택
+
+                    </option>
+
+                </select>
+
+            </div>
+
+            <button id="createMvpPollsButton"
+                    class="primary">
+
+                MVP 투표 시작
+
+            </button>
+
+            <p class="admin-description">
+
+                MVP 투표는 해당 게임에 참여한
+                팀원만 투표할 수 있으며,
+                해당 참여자만 후보가 됩니다.
+
+                본인에게 투표하는 것도 가능합니다.
+
+            </p>
+
+        </div>
+
+        <div class="admin-panel stack">
+
+            <h2>투표 현황</h2>
+
+            <div class="grid-2">
+
+                <select id="pollKindFilter">
+
+                    <option value="all">전체 유형</option>
+                    <option value="leader">팀장 투표</option>
+                    <option value="mvp">MVP 투표</option>
+
+                </select>
+
+                <select id="pollStatusFilter">
+
+                    <option value="all">전체 상태</option>
+                    <option value="open">진행 중</option>
+                    <option value="closed">종료</option>
+
+                </select>
+
+            </div>
+
+        </div>
+
+        <div id="pollAdminList"
+             class="admin-list">
+        </div>
+
+    </section>
+
+
+    <!-- =================================
+         08. 종이 뽑기 관리
+    ================================== -->
+
+    <section id="page-lottery"
+             class="admin-page">
+
+        <div class="admin-panel stack">
+
+            <h2>새로운 종이 뽑기</h2>
+
+            <div class="admin-field">
+
+                <label for="lotteryTitle">
+
+                    뽑기 이름
+
+                </label>
+
+                <input id="lotteryTitle"
+                       maxlength="80"
+                       placeholder="예: 오늘의 행운 뽑기">
+
+            </div>
+
+            <div class="row between">
+
+                <strong>경품 구성</strong>
+
+                <button id="addPrizeButton">
+
+                    + 경품 추가
+
+                </button>
+
+            </div>
+
+            <div id="prizeList"
+                 class="stack">
+            </div>
+
+            <div class="admin-field">
+
+                <label for="blankTicketCount">
+
+                    꽝 개수
+
+                </label>
+
+                <input id="blankTicketCount"
+                       type="number"
+                       min="0"
+                       step="1"
+                       value="0">
+
+            </div>
+
+            <div class="lottery-summary">
+
+                <div class="lottery-summary-card">
+
+                    <small>당첨</small>
+
+                    <div id="winningTicketCount"
+                         class="lottery-summary-value"
+                         style="color:var(--green)">
+
+                        0
+
+                    </div>
+
+                </div>
+
+                <div class="lottery-summary-card">
+
+                    <small>꽝</small>
+
+                    <div id="blankTicketPreview"
+                         class="lottery-summary-value">
+
+                        0
+
+                    </div>
+
+                </div>
+
+                <div class="lottery-summary-card">
+
+                    <small>전체 종이</small>
+
+                    <div id="totalTicketCount"
+                         class="lottery-summary-value">
+
+                        0
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <p class="admin-description">
+
+                종이 뽑기 결과는 공용 화면에
+                공개하지 않습니다.
+
+                각 학생은 자신의 개인 화면에서만
+                본인의 결과를 확인할 수 있습니다.
+
+            </p>
+
+            <p id="lotteryFormError"
+               class="error-message"
+               hidden>
+            </p>
+
+            <button id="createLotteryButton"
+                    class="primary full">
+
+                종이 뽑기 생성
+
+            </button>
+
+        </div>
+
+        <div class="admin-panel stack">
+
+            <h2>기존 뽑기 목록</h2>
+
+            <div id="lotteryAdminList"
+                 class="admin-list">
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================
+         09. 시즌 관리
+    ================================== -->
+
+    <section id="page-season"
+             class="admin-page">
+
+        <div class="admin-panel stack">
+
+            <div class="row between">
+
+                <h2>시즌 현황</h2>
+
+                <span id="seasonStatus"
+                      class="badge">
+
+                    진행 중
+
+                </span>
+
+            </div>
+
+            <div class="grid-2">
+
+                <div class="dashboard-card">
+
+                    <div class="dashboard-label">
+
+                        시즌 종료일
+
+                    </div>
+
+                    <div id="seasonEndDate"
+                         style="font-size:20px;
+                                font-weight:800;
+                                margin-top:12px">
+
+                        2026.12.30
+
+                    </div>
+
+                </div>
+
+                <div class="dashboard-card">
+
+                    <div class="dashboard-label">
+
+                        완료된 포인트 게임
+
+                    </div>
+
+                    <div id="seasonGameCount"
+                         class="dashboard-value">
+
+                        0개
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="admin-panel stack">
+
+            <div class="row between">
+
+                <h2>전체 개인 순위</h2>
+
+                <button id="exportRankingButton">
+
+                    CSV 저장
+
+                </button>
+
+            </div>
+
+            <p class="admin-description">
+
+                누적 포인트가 같으면 MVP 선정 횟수가
+                많은 학생을 우선합니다.
+
+                전체 순위는 관리자만 확인할 수 있습니다.
+
+            </p>
+
+            <div class="season-ranking-row"
+                 style="color:var(--muted);
+                        font-size:12px">
+
+                <span>순위</span>
+                <span>학생</span>
+                <span style="text-align:right">포인트</span>
+                <span style="text-align:right">MVP</span>
+
+            </div>
+
+            <div id="seasonRankingList">
+            </div>
+
+        </div>
+
+        <div class="admin-panel stack">
+
+            <h2>팀별 시즌 기록</h2>
+
+            <div id="seasonTeamGrid"
+                 class="team-admin-grid">
+            </div>
+
+        </div>
+
+        <div class="admin-panel stack">
+
+            <h2>시즌 종료</h2>
+
+            <div class="warning-panel">
+
+                시즌 종료 전 진행 중인 게임과
+                MVP 투표를 모두 마무리해야 합니다.
+
+                시즌 종료가 확정되면
+                최종 순위가 기록됩니다.
+
+            </div>
+
+            <button id="finalizeSeasonButton"
+                    class="danger full"
+                    disabled>
+
+                시즌 종료 및 최종 순위 확정
+
+            </button>
+
+            <p id="seasonFinalizeNotice"
+               class="admin-description">
+
+                시즌 종료 기능은 최종 데이터베이스
+                보완 이후 활성화됩니다.
+
+            </p>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================
+         10. 더보기
+    ================================== -->
+
+    <section id="page-more"
+             class="admin-page">
+
+        <div class="admin-panel stack">
+
+            <h2>전체 관리 메뉴</h2>
+
+            <button data-go="students">
+
+                학생 관리
+
+            </button>
+
+            <button data-go="teams">
+
+                팀 관리
+
+            </button>
+
+            <button data-go="attendance">
+
+                출석 관리
+
+            </button>
+
+            <button data-go="games">
+
+                게임 관리
+
+            </button>
+
+            <button data-go="points">
+
+                포인트 관리
+
+            </button>
+
+            <button data-go="votes">
+
+                투표 관리
+
+            </button>
+
+            <button data-go="lottery">
+
+                뽑기 관리
+
+            </button>
+
+            <button data-go="season">
+
+                시즌 관리
+
+            </button>
+
+        </div>
+
+        <div class="admin-panel stack">
+
+            <h2>화면 및 도구</h2>
+
+            <button id="moreDisplayButton">
+
+                공용 전자칠판
+
+            </button>
+
+            <button id="openToolsButton">
+
+                게임 도구판
+
+            </button>
+
+            <button id="openEditorButton">
+
+                게임 제작 편집기
+
+            </button>
+
+        </div>
+
+        <div class="admin-panel stack">
+
+            <h2>관리자 계정</h2>
+
+            <button id="changePasswordButton">
+
+                관리자 비밀번호 변경
+
+            </button>
+
+            <button id="logoutButton"
+                    class="danger">
+
+                로그아웃
+
+            </button>
+
+        </div>
+
+        <p class="creator"
+           style="text-align:center">
+
+            Made by hyojin
+
+        </p>
+
+    </section>
+
+
+    <!-- =================================
+         하단 고정 메뉴
+    ================================== -->
+
+    <nav class="admin-bottom-nav">
+
+        <button class="admin-nav-button active"
+                data-page="home">
+
+            <span class="admin-nav-symbol">⌂</span>
+
+            홈
+
+        </button>
+
+        <button class="admin-nav-button"
+                data-page="students">
+
+            <span class="admin-nav-symbol">♙</span>
+
+            학생
+
+        </button>
+
+        <button class="admin-nav-button"
+                data-page="games">
+
+            <span class="admin-nav-symbol">▶</span>
+
+            게임
+
+        </button>
+
+        <button class="admin-nav-button"
+                data-page="points">
+
+            <span class="admin-nav-symbol">P</span>
+
+            포인트
+
+        </button>
+
+        <button class="admin-nav-button"
+                data-page="more">
+
+            <span class="admin-nav-symbol">☰</span>
+
+            더보기
+
+        </button>
+
+    </nav>
+
+</div>
+
+
+<!-- ====================================
+     학생 상세 및 능력치 수정
+===================================== -->
+
+<div id="studentDialog"
+     class="admin-dialog"
+     hidden>
+
+    <div class="admin-dialog-content">
+
+        <div class="row between">
+
+            <h2 id="studentDialogTitle"
+                class="admin-dialog-title">
+
+                학생 상세 정보
+
+            </h2>
+
+            <button data-close="studentDialog">
+
+                ✕
+
+            </button>
+
+        </div>
+
+        <div class="admin-field">
+
+            <label>학번</label>
+
+            <input id="editStudentId"
+                   readonly>
+
+        </div>
+
+        <div class="admin-field">
+
+            <label for="editStudentName">
+
+                이름
+
+            </label>
+
+            <input id="editStudentName"
+                   maxlength="30">
+
+        </div>
+
+        <div class="admin-field">
+
+            <label>소속 팀</label>
+
+            <input id="editStudentTeam"
+                   readonly>
+
+        </div>
+
+        <div class="grid-2">
+
+            <div class="point-preview">
+
+                <small>누적 포인트</small>
+
+                <div id="studentDetailPoints"
+                     class="point-preview-value">
+
+                    0 P
+
+                </div>
+
+            </div>
+
+            <div class="point-preview">
+
+                <small>MVP 선정</small>
+
+                <div id="studentDetailMvp"
+                     class="point-preview-value">
+
+                    0회
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <h3>개인 능력치</h3>
+
+        <p class="admin-description">
+
+            일반 능력치는 1~10점입니다.
+            미응답 학생은 0으로 표시할 수 있습니다.
+
+        </p>
+
+        <div class="ability-grid">
+
+            <div class="ability-field">
+
+                <label for="editFitness">
+
+                    체력
+
+                </label>
+
+                <input id="editFitness"
+                       type="number"
+                       min="0"
+                       max="10"
+                       step="1">
+
+            </div>
+
+            <div class="ability-field">
+
+                <label for="editIntelligence">
+
+                    지능
+
+                </label>
+
+                <input id="editIntelligence"
+                       type="number"
+                       min="0"
+                       max="10"
+                       step="1">
+
+            </div>
+
+            <div class="ability-field">
+
+                <label for="editExtroversion">
+
+                    외향성
+
+                </label>
+
+                <input id="editExtroversion"
+                       type="number"
+                       min="0"
+                       max="10"
+                       step="1">
+
+            </div>
+
+            <div class="ability-field">
+
+                <label for="editArt">
+
+                    예술감각
+
+                </label>
+
+                <input id="editArt"
+                       type="number"
+                       min="0"
+                       max="10"
+                       step="1">
+
+            </div>
+
+            <div class="ability-field">
+
+                <label for="editTrend">
+
+                    트렌드 민감도
+
+                </label>
+
+                <input id="editTrend"
+                       type="number"
+                       min="0"
+                       max="10"
+                       step="1">
+
+            </div>
+
+            <div class="ability-field">
+
+                <label for="editAttendanceAbility">
+
+                    출석률
+
+                </label>
+
+                <input id="editAttendanceAbility"
+                       type="number"
+                       min="0"
+                       max="10"
+                       step="1">
+
+            </div>
+
+        </div>
+
+        <p id="studentDialogError"
+           class="error-message"
+           hidden>
+        </p>
+
+        <button id="saveStudentButton"
+                class="primary full">
+
+            학생 정보 저장
+
+        </button>
+
+        <button id="studentPointShortcut">
+
+            이 학생의 포인트 관리
+
+        </button>
+
+        <button id="studentAttendanceShortcut">
+
+            이 학생의 출석 기록 확인
+
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- ====================================
+     게임 참여자 확정
+===================================== -->
+
+<div id="gameStartDialog"
+     class="admin-dialog"
+     hidden>
+
+    <div class="admin-dialog-content wide">
+
+        <div class="row between">
+
+            <h2 class="admin-dialog-title">
+
+                게임 참여자 확인
+
+            </h2>
+
+            <button data-close="gameStartDialog">
+
+                ✕
+
+            </button>
+
+        </div>
+
+        <h3 id="gameStartTitle">
+        </h3>
+
+        <p class="admin-description">
+
+            출석 및 지각 학생은 자동 선택됩니다.
+
+            조퇴, 결석 및 미확인 학생은 제외됩니다.
+
+            게임에 참여하지 않는 학생은
+            선택을 해제하세요.
+
+        </p>
+
+        <div class="row between">
+
+            <strong>
+
+                참여 인원
+
+                <span id="gameStartParticipantCount">
+
+                    0
+
+                </span>
+
+                명
+
+            </strong>
+
+        </div>
+
+        <div class="grid-2">
+
+            <button id="gameSelectPresentButton">
+
+                출석자 전체 선택
+
+            </button>
+
+            <button id="gameClearSelectionButton">
+
+                전체 해제
+
+            </button>
+
+        </div>
+
+        <div id="gameStartSelectionGrid"
+             class="admin-selection-grid">
+        </div>
+
+        <p id="gameStartError"
+           class="error-message"
+           hidden>
+        </p>
+
+        <button id="gameStartConfirmButton"
+                class="primary full">
+
+            참여자 확정 및 게임 시작
+
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- ====================================
+     게임 결과 확정
+===================================== -->
+
+<div id="gameFinishDialog"
+     class="admin-dialog"
+     hidden>
+
+    <div class="admin-dialog-content">
+
+        <div class="row between">
+
+            <h2 class="admin-dialog-title">
+
+                게임 결과 확정
+
+            </h2>
+
+            <button data-close="gameFinishDialog">
+
+                ✕
+
+            </button>
+
+        </div>
+
+        <h3 id="gameFinishTitle">
+        </h3>
+
+        <p class="admin-description">
+
+            팀별 최종 순위를 입력하세요.
+
+            동점 팀은 동일한 순위를 선택합니다.
+
+            포인트는 게임 시작 시 확정된
+            참여자에게만 지급됩니다.
+
+        </p>
+
+        <div id="gameFinishRankList"
+             class="stack">
+        </div>
+
+        <div id="gameFinishPointsPreview"
+             class="panel">
+        </div>
+
+        <div class="row">
+
+            <input id="autoCreateMvpPolls"
+                   type="checkbox"
+                   checked
+                   style="width:auto">
+
+            <label for="autoCreateMvpPolls">
+
+                결과 확정 후 MVP 투표 시작
+
+            </label>
+
+        </div>
+
+        <p id="gameFinishError"
+           class="error-message"
+           hidden>
+        </p>
+
+        <button id="gameFinishConfirmButton"
+                class="primary full">
+
+            최종 결과 확정
+
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- ====================================
+     게임 결과 상세
+===================================== -->
+
+<div id="gameResultDialog"
+     class="admin-dialog"
+     hidden>
+
+    <div class="admin-dialog-content">
+
+        <div class="row between">
+
+            <h2 class="admin-dialog-title">
+
+                게임 결과 상세
+
+            </h2>
+
+            <button data-close="gameResultDialog">
+
+                ✕
+
+            </button>
+
+        </div>
+
+        <h3 id="gameResultTitle">
+        </h3>
+
+        <div id="gameResultRankList"
+             class="stack">
+        </div>
+
+        <h3>게임 참여자</h3>
+
+        <div id="gameResultParticipantList"
+             class="stack">
+        </div>
+
+        <h3>MVP 결과</h3>
+
+        <div id="gameResultMvpList"
+             class="stack">
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ====================================
+     관리자 포인트 기록 수정
+===================================== -->
+
+<div id="pointEditDialog"
+     class="admin-dialog"
+     hidden>
+
+    <div class="admin-dialog-content">
+
+        <div class="row between">
+
+            <h2 class="admin-dialog-title">
+
+                포인트 기록 수정
+
+            </h2>
+
+            <button data-close="pointEditDialog">
+
+                ✕
+
+            </button>
+
+        </div>
+
+        <strong id="pointEditStudentName">
+        </strong>
+
+        <div class="admin-field">
+
+            <label for="pointEditAmount">
+
+                변경할 지급량
+
+            </label>
+
+            <input id="pointEditAmount"
+                   type="number"
+                   step="1">
+
+        </div>
+
+        <div class="admin-field">
+
+            <label for="pointEditReason">
+
+                변경 사유
+
+            </label>
+
+            <textarea id="pointEditReason"
+                      maxlength="300">
+            </textarea>
+
+        </div>
+
+        <p class="admin-description">
+
+            관리자 지급 기록만 직접 수정할 수 있습니다.
+
+            출석, 게임 및 MVP 포인트는
+            각 기능에서 관리합니다.
+
+        </p>
+
+        <p id="pointEditError"
+           class="error-message"
+           hidden>
+        </p>
+
+        <button id="pointEditSaveButton"
+                class="primary">
+
+            변경 사항 저장
+
+        </button>
+
+        <button id="pointEditDeleteButton"
+                class="danger">
+
+            해당 지급 기록 삭제
+
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- ====================================
+     투표 결과 및 당선자 확정
+===================================== -->
+
+<div id="pollResultDialog"
+     class="admin-dialog"
+     hidden>
+
+    <div class="admin-dialog-content">
+
+        <div class="row between">
+
+            <h2 class="admin-dialog-title">
+
+                투표 결과
+
+            </h2>
+
+            <button data-close="pollResultDialog">
+
+                ✕
+
+            </button>
+
+        </div>
+
+        <h3 id="pollResultTitle">
+        </h3>
+
+        <p id="pollResultSummary"
+           class="admin-description">
+        </p>
+
+        <div id="pollResultList">
+        </div>
+
+        <div id="pollTiePanel"
+             class="stack"
+             hidden>
+
+            <div class="warning-panel">
+
+                최다 득표자가 여러 명입니다.
+
+                관리자 판단으로 동점 후보 중
+                한 명을 선택하세요.
+
+            </div>
+
+            <select id="pollWinnerSelect">
+
+                <option value="">
+
+                    당선자 선택
+
+                </option>
+
+            </select>
+
+        </div>
+
+        <p id="pollResultError"
+           class="error-message"
+           hidden>
+        </p>
+
+        <button id="finalizePollButton"
+                class="primary full">
+
+            투표 종료 및 당선자 확정
+
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- ====================================
+     뽑기 상세 정보
+===================================== -->
+
+<div id="lotteryDetailDialog"
+     class="admin-dialog"
+     hidden>
+
+    <div class="admin-dialog-content">
+
+        <div class="row between">
+
+            <h2 class="admin-dialog-title">
+
+                종이 뽑기 상세
+
+            </h2>
+
+            <button data-close="lotteryDetailDialog">
+
+                ✕
+
+            </button>
+
+        </div>
+
+        <h3 id="lotteryDetailTitle">
+        </h3>
+
+        <div id="lotteryDetailSummary"
+             class="panel">
+        </div>
+
+        <div id="lotteryDetailPrizeList"
+             class="stack">
+        </div>
+
+        <button id="lotteryDetailOpenButton"
+                class="primary">
+
+            뽑기 도구 열기
+
+        </button>
+
+        <button id="lotteryDetailCloseButton"
+                class="danger">
+
+            뽑기 종료
+
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- ====================================
+     관리자 비밀번호 변경
+===================================== -->
+
+<div id="passwordDialog"
+     class="admin-dialog"
+     hidden>
+
+    <div class="admin-dialog-content">
+
+        <div class="row between">
+
+            <h2 class="admin-dialog-title">
+
+                비밀번호 변경
+
+            </h2>
+
+            <button data-close="passwordDialog">
+
+                ✕
+
+            </button>
+
+        </div>
+
+        <div class="admin-field">
+
+            <label for="newPassword">
+
+                새로운 비밀번호
+
+            </label>
+
+            <input id="newPassword"
+                   type="password"
+                   minlength="12"
+                   maxlength="128"
+                   autocomplete="new-password">
+
+        </div>
+
+        <div class="admin-field">
+
+            <label for="confirmPassword">
+
+                비밀번호 확인
+
+            </label>
+
+            <input id="confirmPassword"
+                   type="password"
+                   minlength="12"
+                   maxlength="128"
+                   autocomplete="new-password">
+
+        </div>
+
+        <p class="admin-description">
+
+            관리자 비밀번호는 12자 이상으로 설정합니다.
+
+        </p>
+
+        <p id="passwordDialogError"
+           class="error-message"
+           hidden>
+        </p>
+
+        <button id="savePasswordButton"
+                class="primary">
+
+            비밀번호 변경
+
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- 알림 -->
+
+<div id="toast"
+     class="admin-toast"
+     role="status"
+     hidden>
+</div>
+
+
+<!-- 관리자 기능 연결 -->
+
+<script type="module"
+        src="./js/admin.js">
+</script>
+
+</body>
+
+</html>
