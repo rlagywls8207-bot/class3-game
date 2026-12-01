@@ -5501,3 +5501,149 @@ async function initialize() {
 }
 
 initialize();
+
+// ========================================
+// 학생 비밀번호 초기화
+// ========================================
+
+function installPasswordResetButton() {
+
+    if (
+        !state.profile ||
+        state.profile.role !== 'admin'
+    ) return;
+
+    if (
+        document.getElementById(
+            'resetStudentPasswordButton'
+        )
+    ) return;
+
+    const anchor = document.getElementById(
+        'studentDialogError'
+    );
+
+    if (!anchor) return;
+
+    const button = document.createElement(
+        'button'
+    );
+
+    button.id = 'resetStudentPasswordButton';
+
+    button.type = 'button';
+
+    button.className = 'danger full';
+
+    button.textContent = '학생 비밀번호 초기화';
+
+    button.style.marginTop = '12px';
+
+    anchor.before(button);
+
+    button.addEventListener(
+        'click',
+        resetSelectedStudentPassword
+    );
+
+}
+
+
+async function resetSelectedStudentPassword() {
+
+    if (state.profile?.role !== 'admin') return;
+
+    const student = getStudent(
+        state.selectedStudent
+    );
+
+    if (!student) return;
+
+    if (!confirm(
+
+        `${student.name} 학생의 비밀번호를 ` +
+
+        '초기화할까요?\n\n' +
+
+        '기존 출석, 포인트, 게임 기록은 유지됩니다.'
+
+    )) return;
+
+    const button = document.getElementById(
+        'resetStudentPasswordButton'
+    );
+
+    button.disabled = true;
+
+    try {
+
+        const { data, error } =
+            await supabase.functions.invoke(
+
+                'reset-student-password',
+
+                {
+
+                    body: {
+
+                        student_id: student.id
+
+                    }
+
+                }
+
+            );
+
+        if (error) throw error;
+
+        if (!data?.success) {
+
+            throw new Error(
+
+                data?.error ??
+                '비밀번호 초기화 실패'
+
+            );
+
+        }
+
+        alert(
+
+            `${student.name} 학생의 ` +
+
+            '비밀번호가 초기화되었습니다.\n\n' +
+
+            `초기 비밀번호: ${data.initial_password}\n\n` +
+
+            '학생에게 비밀번호 변경을 안내해주세요.' +
+
+            (data.audit_logged === false
+
+                ? '\n작업 기록 저장에 실패했습니다.'
+
+                : '')
+
+        );
+
+        toast('비밀번호 초기화 완료');
+
+    } catch (error) {
+
+        alert(
+
+            '비밀번호 초기화 실패\n' +
+
+            error.message
+
+        );
+
+    } finally {
+
+        button.disabled = false;
+
+    }
+
+}
+
+
+setInterval(installPasswordResetButton, 1000);
