@@ -3570,7 +3570,15 @@ function renderPolls() {
 
                                 : 'var(--muted)'}">
 
-                            ${poll.open ? '진행 중' : '종료'}
+${poll.needs_restart
+
+    ? '재투표 필요'
+
+    : poll.open
+
+        ? `${poll.round_number ?? 1}차 투표 진행 중`
+
+        : '종료'}
 
                         </small>
 
@@ -3598,15 +3606,23 @@ function renderPolls() {
 
                     ` : ''}
 
-                    <button data-poll-result="${poll.id}">
+<button data-poll-result="${poll.id}">
 
-                        ${poll.open
+    ${poll.open
 
-                            ? '득표 현황 및 종료'
+        ? '투표 참여 현황'
 
-                            : '투표 결과 확인'}
+        : '투표 결과 확인'}
 
-                    </button>
+</button>
+
+<button
+    class="danger"
+    data-restart-poll="${poll.id}">
+
+    재투표 시작
+
+</button>
 
                 </div>
 
@@ -3625,210 +3641,188 @@ function renderPolls() {
 
 async function openPollResult(id) {
 
+    await refresh();
+
     const poll = getPoll(id);
 
     if (!poll) return;
 
     state.selectedPoll = poll.id;
 
-    const results = await rpc('poll_results', {
+    const voters = eligibleVoters(poll);
 
-        p_poll: poll.id
+    const votedIds = new Set(
 
-    }) ?? [];
+        state.votes
 
-    results.sort(
+            .filter(v => sameId(v.poll_id, poll.id))
 
-        (a, b) => num(b.vote_count) - num(a.vote_count)
-
-    );
-
-    const total = results.reduce(
-
-        (sum, result) => sum + num(result.vote_count),
-
-        0
+            .map(v => Number(v.voter))
 
     );
 
-    const max = results.length
+    setText(
 
-        ? Math.max(...results.map(r => num(r.vote_count)))
+        'pollResultTitle',
 
-        : 0;
-
-    const leaders = results.filter(
-
-        r => max > 0 && num(r.vote_count) === max
+        pollTitle(poll)
 
     );
-
-    setText('pollResultTitle', pollTitle(poll));
 
     setText(
 
         'pollResultSummary',
 
-        `총 ${total}표 · ` +
+        `${poll.round_number ?? 1}차 투표 · ` +
 
-        `투표 대상 ${eligibleVoters(poll).length}명`
+        `${votedIds.size} / ${voters.length}명 완료`
 
     );
 
-    $('pollResultList').innerHTML = results.map(result => {
+    $('pollTiePanel').hidden = true;
 
-        const rate = total
+    $('finalizePollButton').hidden = true;
 
-            ? num(result.vote_count) / total * 100
+    formError('pollResultError', '');
 
-            : 0;
 
-        return `
+    if (poll.open || poll.needs_restart) {
 
-            <div class="vote-result-row">
+        $('pollResultList').innerHTML =
 
-                <div class="vote-result-name">
+            voters.map(student => `
 
-                    ${esc(result.student_name)}
+                <div class="row between"
+                     style="padding:12px 0">
+
+                    <strong>
+
+                        ${esc(student.name)}
+
+                    </strong>
+
+                    <span style="color:${
+                        votedIds.has(Number(student.id))
+
+                            ? 'var(--green)'
+
+                            : 'var(--muted)'
+                    }">
+
+                        ${votedIds.has(Number(student.id))
+
+                            ? '투표 완료'
+
+                            : '미투표'}
+
+                    </span>
 
                 </div>
 
-                <div class="vote-result-bar">
+            `).join('');
 
-                    <div class="vote-result-fill"
 
-                         style="width:${rate}%">
+        if (poll.needs_restart) {
 
-                    </div>
+            formError(
 
-                </div>
+                'pollResultError',
 
-                <div class="vote-result-count">
+                '유효한 투표가 없습니다. ' +
 
-                    ${num(result.vote_count)}표
+                '재투표를 시작해주세요.'
 
-                </div>
+            );
+
+        }
+
+    } else {
+
+        $('pollResultList').innerHTML = `
+
+            <div style="text-align:center;
+                        padding:24px">
+
+                <small>최종 당선자</small>
+
+                <h2 style="color:var(--accent)">
+
+                    ${poll.winner != null
+
+                        ? esc(studentName(poll.winner))
+
+                        : '당선자 없음'}
+
+                </h2>
+
+                ${poll.kind === 'mvp' &&
+                  poll.winner != null
+
+                    ? '<strong>+30 P</strong>'
+
+                    : ''}
 
             </div>
 
         `;
 
-    }).join('');
-
-    const tie = poll.open && leaders.length > 1;
-
-    $('pollTiePanel').hidden = !tie;
-
-    replaceOptions(
-
-        'pollWinnerSelect',
-
-        [
-
-            { value: '', label: '당선자 선택' },
-
-            ...leaders.map(result => ({
-
-                value: result.student_id,
-
-                label: studentName(result.student_id)
-
-            }))
-
-        ],
-
-        ''
-
-    );
-
-    $('pollWinnerSelect').value = '';
-
-    $('finalizePollButton').hidden = !poll.open;
-
-    $('finalizePollButton').disabled = total === 0;
-
-    formError(
-
-        'pollResultError',
-
-        total === 0 && poll.open
-
-            ? '아직 투표한 학생이 없습니다.'
-
-            : ''
-
-    );
+    }
 
     openDialog('pollResultDialog');
 
 }
 
+
 async function finalizePoll() {
 
-    await runButton(
+    await rpc('advance_due_polls');
 
-        'finalizePollButton',
+    closeDialog('pollResultDialog');
 
-        async () => {
-
-            const poll = getPoll(state.selectedPoll);
-
-            if (!poll?.open) {
-
-                throw new Error('이미 종료된 투표입니다.');
-
-            }
-
-            let winner = null;
-
-            if (!$('pollTiePanel').hidden) {
-
-                winner = Number($('pollWinnerSelect').value);
-
-                if (!winner) {
-
-                    throw new Error('동점 후보 중 당선자를 선택하세요.');
-
-                }
-
-            }
-
-            if (!confirm(
-
-                '투표를 종료하고 당선자를 확정할까요?'
-
-            )) return;
-
-            await rpc('finalize_poll', {
-
-                p_poll: poll.id,
-
-                p_winner: winner
-
-            });
-
-            closeDialog('pollResultDialog');
-
-            await refresh();
-
-            toast(
-
-                poll.kind === 'mvp'
-
-                    ? 'MVP 확정 및 30P 지급 완료'
-
-                    : '팀장 선출 완료'
-
-            );
-
-        },
-
-        'pollResultError'
-
-    );
+    await refresh();
 
 }
 
+
+async function restartPoll(id) {
+
+    const poll = getPoll(id);
+
+    if (!poll) return;
+
+    const message =
+
+        `${pollTitle(poll)} 재투표를 시작할까요?\n\n` +
+
+        '기존 투표 결과가 초기화됩니다.\n' +
+
+        '전체 후보를 대상으로 20초간 진행합니다.' +
+
+        (poll.kind === 'mvp' && poll.winner != null
+
+            ? '\n기존 MVP의 30P가 회수됩니다.'
+
+            : '') +
+
+        (poll.kind === 'leader' && poll.winner != null
+
+            ? '\n기존 팀장 지정이 해제됩니다.'
+
+            : '');
+
+    if (!confirm(message)) return;
+
+    await rpc('restart_poll', {
+
+        p_poll: poll.id
+
+    });
+
+    await refresh();
+
+    toast('20초 재투표를 시작했습니다.');
+
+}
 
 // ========================================
 // 23. 종이 뽑기 경품 구성
@@ -5009,6 +5003,22 @@ if (data.correctGame) {
                 await openPollResult(data.pollResult);
 
             }
+
+            if (data.restartPoll) {
+
+    button.disabled = true;
+
+    try {
+
+        await restartPoll(data.restartPoll);
+
+    } finally {
+
+        button.disabled = false;
+
+    }
+
+}
 
             if (data.removePrize) {
 
