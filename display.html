@@ -1,0 +1,2206 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width,
+               initial-scale=1.0">
+
+<meta name="theme-color" content="#10141e">
+
+<title>3반게임 | 공용 화면</title>
+
+<link rel="stylesheet" href="./css/style.css">
+
+<style>
+
+/* ========================================
+   01. 전자칠판 전체 레이아웃
+======================================== */
+
+body {
+    overflow: hidden;
+}
+
+.display-app {
+    display: grid;
+    grid-template-columns: 210px minmax(0, 1fr);
+    height: 100dvh;
+}
+
+.display-sidebar {
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+
+    display: flex;
+    flex-direction: column;
+
+    padding: 22px 14px;
+    gap: 22px;
+
+    overflow-y: auto;
+}
+
+.display-brand {
+    padding: 5px 8px 15px;
+}
+
+.display-brand .brand {
+    font-size: 30px;
+}
+
+.sidebar-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.sidebar-button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    text-align: left;
+    font-size: 17px;
+    font-weight: 700;
+
+    min-height: 58px;
+
+    color: var(--muted);
+}
+
+.sidebar-button.active {
+    background: #34456e;
+    border-color: #52699c;
+    color: #d4dfff;
+}
+
+.sidebar-symbol {
+    font-size: 23px;
+    width: 28px;
+    text-align: center;
+}
+
+.sidebar-bottom {
+    margin-top: auto;
+
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.display-main {
+    min-width: 0;
+    min-height: 0;
+
+    display: flex;
+    flex-direction: column;
+
+    padding: 24px 30px;
+
+    overflow: auto;
+}
+
+.display-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 20px;
+    margin-bottom: 22px;
+}
+
+.display-header h1 {
+    font-size: 32px;
+}
+
+.display-clock {
+    font-size: 28px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.display-date {
+    font-size: 13px;
+    color: var(--muted);
+    text-align: right;
+    margin-top: 5px;
+}
+
+.display-page {
+    display: none;
+}
+
+.display-page.active {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.display-panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px;
+}
+
+.section-title {
+    font-size: 22px;
+    font-weight: 800;
+}
+
+
+/* ========================================
+   02. 출석 화면
+======================================== */
+
+.attendance-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 18px;
+}
+
+.attendance-count {
+    font-size: 32px;
+    font-weight: 900;
+    color: var(--green);
+}
+
+.attendance-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(7, minmax(0, 1fr));
+
+    gap: 10px;
+}
+
+.attendance-student {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    gap: 7px;
+
+    min-height: 95px;
+    padding: 10px 4px;
+
+    background: var(--panel2);
+    border: 2px solid transparent;
+
+    border-radius: 10px;
+}
+
+.attendance-student.present {
+    background: #174c3d;
+    border-color: #28795d;
+}
+
+.attendance-student.late {
+    background: #594722;
+    border-color: #94732f;
+}
+
+.attendance-student.early,
+.attendance-student.late_early {
+    background: #594722;
+    border-color: #94732f;
+}
+
+.attendance-student.absent {
+    background: #512c35;
+    border-color: #84414d;
+}
+
+.attendance-number {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.attendance-name {
+    font-size: clamp(15px, 1.5vw, 25px);
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.attendance-status {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.attendance-student.present
+.attendance-status {
+    color: #a2f4cd;
+}
+
+.attendance-student.late
+.attendance-status,
+.attendance-student.early
+.attendance-status,
+.attendance-student.late_early
+.attendance-status {
+    color: #ffe0a0;
+}
+
+.attendance-student.absent
+.attendance-status {
+    color: #ffadb5;
+}
+
+.attendance-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+
+    margin-top: 16px;
+
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.legend-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+}
+
+.team-attendance-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(4, minmax(0, 1fr));
+
+    gap: 12px;
+}
+
+.team-attendance-card {
+    background: var(--panel2);
+    border-radius: 12px;
+    border-top: 4px solid var(--team);
+    padding: 18px;
+}
+
+.team-attendance-name {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--team);
+}
+
+.team-attendance-value {
+    font-size: 32px;
+    font-weight: 900;
+    margin: 12px 0;
+}
+
+.team-attendance-rate {
+    font-size: 14px;
+    color: var(--muted);
+    margin-top: 9px;
+}
+
+.today-game-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 20px;
+    padding: 18px;
+
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+}
+
+.today-game-card h3 {
+    font-size: 23px;
+    margin: 7px 0;
+}
+
+.today-game-card button {
+    font-size: 18px;
+    padding: 16px 24px;
+}
+
+
+/* ========================================
+   03. 게임 설명 슬라이드
+======================================== */
+
+.slide-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.slide-toolbar select {
+    max-width: 420px;
+    font-size: 17px;
+}
+
+.slide-stage {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+
+    max-height: 70dvh;
+
+    position: relative;
+
+    overflow: hidden;
+
+    background: #161c28;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+
+    container-type: inline-size;
+}
+
+.slide-empty {
+    position: absolute;
+    inset: 0;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    gap: 15px;
+    color: var(--muted);
+}
+
+.slide-element {
+    position: absolute;
+    overflow: hidden;
+}
+
+.slide-element img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.slide-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 15px;
+}
+
+.slide-controls button {
+    font-size: 17px;
+    min-height: 50px;
+}
+
+.slide-counter {
+    min-width: 100px;
+    text-align: center;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+
+/* ========================================
+   04. 게임 진행 화면
+======================================== */
+
+.running-banner {
+    padding: 26px;
+
+    background: linear-gradient(
+        120deg,
+        #293956,
+        #1b2230
+    );
+
+    border: 1px solid #52699c;
+    border-radius: 14px;
+}
+
+.running-banner h2 {
+    font-size: 36px;
+    margin: 10px 0;
+}
+
+.running-status {
+    color: var(--green);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.game-scoreboard {
+    display: grid;
+
+    grid-template-columns:
+        repeat(4, minmax(0, 1fr));
+
+    gap: 15px;
+}
+
+.score-card {
+    border-radius: 13px;
+    border-top: 5px solid var(--team);
+
+    padding: 20px 12px;
+
+    background: var(--panel2);
+
+    text-align: center;
+}
+
+.score-team-name {
+    color: var(--team);
+    font-size: 23px;
+    font-weight: 800;
+}
+
+.score-value {
+    font-size: clamp(40px, 5vw, 85px);
+    font-weight: 900;
+
+    margin: 20px 0;
+
+    font-variant-numeric: tabular-nums;
+}
+
+.score-controls {
+    display: flex;
+    gap: 8px;
+}
+
+.score-controls button {
+    flex: 1;
+    min-width: 0;
+    font-size: 22px;
+    padding: 12px 5px;
+}
+
+.game-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.game-actions button {
+    font-size: 17px;
+    min-height: 55px;
+}
+
+.participant-team-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(4, minmax(0, 1fr));
+
+    gap: 12px;
+}
+
+.participant-team {
+    padding: 15px;
+    background: var(--panel2);
+    border-radius: 10px;
+    border-top: 3px solid var(--team);
+}
+
+.participant-name {
+    font-size: 16px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.participant-name:last-child {
+    border-bottom: none;
+}
+
+
+/* ========================================
+   05. 게임 결과 발표
+======================================== */
+
+.result-title {
+    text-align: center;
+    padding: 25px 10px;
+}
+
+.result-title h2 {
+    font-size: 38px;
+    margin: 12px 0;
+}
+
+.result-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(4, minmax(0, 1fr));
+
+    gap: 15px;
+}
+
+.result-card {
+    background: var(--panel2);
+    border-radius: 14px;
+    border-top: 5px solid var(--team);
+
+    padding: 25px 12px;
+
+    text-align: center;
+}
+
+.result-card.first {
+    background: linear-gradient(
+        180deg,
+        #594722,
+        #252e3e
+    );
+}
+
+.result-rank {
+    font-size: 55px;
+    font-weight: 900;
+}
+
+.result-team {
+    color: var(--team);
+    font-size: 24px;
+    font-weight: 800;
+    margin-top: 12px;
+}
+
+.result-points {
+    font-size: 32px;
+    font-weight: 900;
+    margin-top: 18px;
+}
+
+.result-mvp {
+    font-size: 16px;
+    color: var(--yellow);
+    margin-top: 15px;
+}
+
+
+/* ========================================
+   06. 게임 도구판
+======================================== */
+
+.tool-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(3, minmax(0, 1fr));
+
+    gap: 18px;
+}
+
+.tool-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    gap: 14px;
+
+    min-height: 190px;
+
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+}
+
+.tool-icon {
+    font-size: 48px;
+    color: var(--accent);
+}
+
+.tool-name {
+    font-size: 24px;
+    font-weight: 800;
+}
+
+.tool-description {
+    font-size: 14px;
+    color: var(--muted);
+}
+
+
+/* ========================================
+   07. 순위 화면
+======================================== */
+
+.leaderboard-row {
+    display: grid;
+
+    grid-template-columns:
+        65px minmax(0, 1fr) auto;
+
+    align-items: center;
+
+    gap: 15px;
+    padding: 20px 15px;
+
+    border-bottom: 1px solid var(--line);
+}
+
+.leaderboard-row:last-child {
+    border-bottom: none;
+}
+
+.leaderboard-rank {
+    font-size: 30px;
+    font-weight: 900;
+    color: var(--muted);
+}
+
+.leaderboard-row.first
+.leaderboard-rank {
+    color: var(--yellow);
+}
+
+.leaderboard-name {
+    font-size: 25px;
+    font-weight: 800;
+}
+
+.leaderboard-points {
+    font-size: 28px;
+    font-weight: 900;
+}
+
+.team-ranking-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(4, minmax(0, 1fr));
+
+    gap: 12px;
+}
+
+
+/* ========================================
+   08. 팝업 및 선택 창
+======================================== */
+
+.display-dialog {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 25px;
+
+    background: rgba(0, 0, 0, .78);
+}
+
+.display-dialog-content {
+    width: 100%;
+    max-width: 580px;
+    max-height: 90dvh;
+
+    overflow-y: auto;
+
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+
+    padding: 26px;
+}
+
+.display-dialog-content.wide {
+    max-width: 1100px;
+}
+
+.dialog-heading {
+    font-size: 27px;
+    font-weight: 800;
+}
+
+.attendance-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.attendance-option {
+    min-height: 85px;
+    font-size: 22px;
+    font-weight: 800;
+}
+
+.attendance-option.present {
+    background: #174c3d;
+    color: #a2f4cd;
+}
+
+.attendance-option.late,
+.attendance-option.early,
+.attendance-option.late_early {
+    background: #594722;
+    color: #ffe0a0;
+}
+
+.attendance-option.absent {
+    background: #512c35;
+    color: #ffadb5;
+}
+
+.selection-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(7, minmax(0, 1fr));
+
+    gap: 10px;
+}
+
+.selection-student {
+    min-height: 80px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    gap: 7px;
+
+    padding: 10px 4px;
+
+    border: 2px solid var(--line);
+
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.selection-student.selected {
+    background: #174c3d;
+    border-color: var(--green);
+}
+
+.selection-student:disabled {
+    opacity: .35;
+}
+
+.display-toast {
+    position: fixed;
+
+    left: 50%;
+    bottom: 35px;
+
+    transform: translateX(-50%);
+
+    z-index: 200;
+
+    padding: 16px 30px;
+
+    background: #34456e;
+    color: white;
+
+    border-radius: 12px;
+
+    font-size: 20px;
+    font-weight: 700;
+
+    max-width: 90vw;
+    text-align: center;
+}
+
+.loading-screen {
+    position: fixed;
+    inset: 0;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    gap: 20px;
+
+    background: var(--bg);
+    z-index: 300;
+}
+
+.loading-spinner {
+    width: 40px;
+    height: 40px;
+
+    border: 4px solid var(--line);
+    border-top-color: var(--accent);
+
+    border-radius: 50%;
+
+    animation: spin .8s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.connection-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--muted);
+}
+
+.connection-dot.connected {
+    background: var(--green);
+}
+
+.connection-dot.disconnected {
+    background: var(--red);
+}
+
+
+/* ========================================
+   09. 전체화면 및 반응형 처리
+======================================== */
+
+.slide-stage:fullscreen {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    border: none;
+    border-radius: 0;
+}
+
+@media (min-width: 1600px) {
+
+    .display-app {
+        grid-template-columns:
+            250px minmax(0, 1fr);
+    }
+
+    .attendance-student {
+        min-height: 125px;
+    }
+
+    .display-main {
+        padding: 30px 40px;
+    }
+
+}
+
+@media (max-width: 1100px) {
+
+    .display-app {
+        grid-template-columns:
+            165px minmax(0, 1fr);
+    }
+
+    .display-main {
+        padding: 16px;
+    }
+
+    .display-sidebar {
+        padding: 15px 9px;
+    }
+
+    .sidebar-button {
+        font-size: 14px;
+        gap: 6px;
+    }
+
+    .attendance-grid {
+        gap: 6px;
+    }
+
+    .attendance-student {
+        min-height: 80px;
+    }
+
+    .display-panel {
+        padding: 15px;
+    }
+
+}
+
+@media (orientation: portrait) {
+
+    body {
+        overflow: auto;
+    }
+
+    .display-app {
+        display: flex;
+        flex-direction: column;
+        height: auto;
+        min-height: 100dvh;
+    }
+
+    .display-sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .sidebar-menu {
+        display: grid;
+        grid-template-columns:
+            repeat(3, minmax(0, 1fr));
+    }
+
+    .sidebar-bottom {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+
+    .attendance-grid,
+    .selection-grid {
+        grid-template-columns:
+            repeat(4, minmax(0, 1fr));
+    }
+
+    .team-attendance-grid,
+    .game-scoreboard,
+    .participant-team-grid,
+    .result-grid,
+    .team-ranking-grid,
+    .tool-grid {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+
+    .display-header h1 {
+        font-size: 23px;
+    }
+
+    .display-clock {
+        font-size: 20px;
+    }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+
+<!-- ====================================
+     로딩 화면
+===================================== -->
+
+<div id="loadingScreen"
+     class="loading-screen">
+
+    <div class="brand">3반게임</div>
+
+    <div class="loading-spinner"></div>
+
+    <p id="loadingMessage"
+       class="muted">
+
+        공용 화면을 불러오는 중...
+
+    </p>
+
+</div>
+
+
+<!-- ====================================
+     공용 메인 화면
+===================================== -->
+
+<div id="displayApp"
+     class="display-app"
+     hidden>
+
+
+    <!-- 왼쪽 메뉴 -->
+
+    <aside class="display-sidebar">
+
+        <header class="display-brand">
+
+            <div class="brand">
+                3반게임
+            </div>
+
+            <div class="brand-sub">
+                CLASS LEAGUE
+            </div>
+
+        </header>
+
+        <nav class="sidebar-menu">
+
+            <button class="sidebar-button active"
+                    data-page="home">
+
+                <span class="sidebar-symbol">⌂</span>
+
+                홈 · 출석
+
+            </button>
+
+            <button class="sidebar-button"
+                    data-page="slides">
+
+                <span class="sidebar-symbol">▣</span>
+
+                게임 설명
+
+            </button>
+
+            <button class="sidebar-button"
+                    data-page="game">
+
+                <span class="sidebar-symbol">▶</span>
+
+                게임 진행
+
+            </button>
+
+            <button class="sidebar-button"
+                    data-page="results">
+
+                <span class="sidebar-symbol">★</span>
+
+                결과 발표
+
+            </button>
+
+            <button class="sidebar-button"
+                    data-page="tools">
+
+                <span class="sidebar-symbol">⚙</span>
+
+                도구판
+
+            </button>
+
+            <button class="sidebar-button"
+                    data-page="ranking">
+
+                <span class="sidebar-symbol">▥</span>
+
+                순위
+
+            </button>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+
+            <div class="row">
+
+                <span id="connectionDot"
+                      class="connection-dot">
+                </span>
+
+                <small id="connectionStatus">
+
+                    연결 확인 중
+
+                </small>
+
+            </div>
+
+            <button id="fullscreenButton">
+
+                전체화면
+
+            </button>
+
+            <button id="refreshButton">
+
+                새로고침
+
+            </button>
+
+            <button id="adminButton"
+                    hidden>
+
+                관리자 화면
+
+            </button>
+
+            <button id="logoutButton"
+                    class="danger">
+
+                로그아웃
+
+            </button>
+
+            <p class="creator">
+
+                Made by hyojin
+
+            </p>
+
+        </div>
+
+    </aside>
+
+
+    <!-- 오른쪽 메인 영역 -->
+
+    <main class="display-main">
+
+        <header class="display-header">
+
+            <div>
+
+                <div class="eyebrow">
+                    CLASS 3 · 2026 SEASON
+                </div>
+
+                <h1 id="pageTitle"
+                    style="margin-top:7px">
+
+                    오늘의 출석
+
+                </h1>
+
+            </div>
+
+            <div>
+
+                <div id="clock"
+                     class="display-clock">
+
+                    --:--
+
+                </div>
+
+                <div id="currentDate"
+                     class="display-date">
+
+                </div>
+
+            </div>
+
+        </header>
+
+        <p id="globalError"
+           class="error-message"
+           role="alert"
+           hidden>
+        </p>
+
+
+        <!-- ============================
+             01. 홈 및 출석
+        ============================= -->
+
+        <section id="page-home"
+                 class="display-page active">
+
+            <div class="display-panel">
+
+                <div class="attendance-summary">
+
+                    <div>
+
+                        <h2 class="section-title">
+
+                            출석 체크
+
+                        </h2>
+
+                        <p class="muted"
+                           style="margin-top:7px">
+
+                            자신의 이름을 터치하세요.
+
+                        </p>
+
+                    </div>
+
+                    <div style="text-align:right">
+
+                        <div class="attendance-count">
+
+                            <span id="presentCount">
+
+                                0
+
+                            </span>
+
+                            /
+
+                            <span id="studentCount">
+
+                                28
+
+                            </span>
+
+                        </div>
+
+                        <small>등교 인원</small>
+
+                    </div>
+
+                </div>
+
+                <div id="attendanceGrid"
+                     class="attendance-grid">
+                </div>
+
+                <div class="attendance-legend">
+
+                    <div class="legend-item">
+
+                        <span class="legend-dot"
+                              style="background:#45d49b">
+                        </span>
+
+                        출석
+
+                    </div>
+
+                    <div class="legend-item">
+
+                        <span class="legend-dot"
+                              style="background:#e9bd65">
+                        </span>
+
+                        지각 · 조퇴
+
+                    </div>
+
+                    <div class="legend-item">
+
+                        <span class="legend-dot"
+                              style="background:#f47777">
+                        </span>
+
+                        결석
+
+                    </div>
+
+                    <div class="legend-item">
+
+                        <span class="legend-dot"
+                              style="background:#68758c">
+                        </span>
+
+                        미확인
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div id="teamAttendanceGrid"
+                 class="team-attendance-grid">
+            </div>
+
+            <div class="display-panel">
+
+                <div class="row between">
+
+                    <h2 class="section-title">
+
+                        오늘의 게임
+
+                    </h2>
+
+                    <small id="todayGameCount">
+
+                        0개
+
+                    </small>
+
+                </div>
+
+                <div id="todayGameList"
+                     class="stack"
+                     style="margin-top:16px">
+
+                    <p class="empty">
+
+                        예정된 게임이 없습니다.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ============================
+             02. 게임 설명
+        ============================= -->
+
+        <section id="page-slides"
+                 class="display-page">
+
+            <div class="slide-toolbar">
+
+                <select id="slideGameSelect"
+                        aria-label="게임 선택">
+
+                    <option value="">
+
+                        게임을 선택하세요.
+
+                    </option>
+
+                </select>
+
+                <button id="slideFullscreenButton">
+
+                    슬라이드 전체화면
+
+                </button>
+
+            </div>
+
+            <div id="slideStage"
+                 class="slide-stage">
+
+                <div class="slide-empty">
+
+                    <h2>게임 설명</h2>
+
+                    <p>
+
+                        게임을 선택하면 설명이 표시됩니다.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+            <div class="slide-controls">
+
+                <button id="previousSlideButton">
+
+                    ◀ 이전
+
+                </button>
+
+                <span id="slideCounter"
+                      class="slide-counter">
+
+                    0 / 0
+
+                </span>
+
+                <button id="nextSlideButton">
+
+                    다음 ▶
+
+                </button>
+
+                <button id="slideStartGameButton"
+                        class="primary"
+                        disabled>
+
+                    게임 시작
+
+                </button>
+
+            </div>
+
+        </section>
+
+
+        <!-- ============================
+             03. 게임 진행
+        ============================= -->
+
+        <section id="page-game"
+                 class="display-page">
+
+            <div id="noRunningGame"
+                 class="display-panel">
+
+                <p class="empty">
+
+                    현재 진행 중인 게임이 없습니다.
+
+                </p>
+
+                <button class="primary full"
+                        data-go="home">
+
+                    오늘의 게임 확인
+
+                </button>
+
+            </div>
+
+            <div id="runningGameContent"
+                 class="stack"
+                 hidden>
+
+                <div class="running-banner">
+
+                    <div class="row between">
+
+                        <span class="running-status">
+
+                            ● 게임 진행 중
+
+                        </span>
+
+                        <span id="runningGameKind"
+                              class="badge">
+
+                            포인트 게임
+
+                        </span>
+
+                    </div>
+
+                    <h2 id="runningGameTitle">
+
+                        게임 이름
+
+                    </h2>
+
+                    <p id="runningParticipantCount"
+                       class="muted">
+
+                        참여 인원 0명
+
+                    </p>
+
+                </div>
+
+                <div class="row between">
+
+                    <h2 class="section-title">
+
+                        경기 점수판
+
+                    </h2>
+
+                    <button id="resetScoresButton">
+
+                        점수 초기화
+
+                    </button>
+
+                </div>
+
+                <div id="gameScoreboard"
+                     class="game-scoreboard">
+                </div>
+
+                <div class="game-actions">
+
+                    <button data-go="slides">
+
+                        게임 설명 보기
+
+                    </button>
+
+                    <button data-tool="timer">
+
+                        타이머
+
+                    </button>
+
+                    <button data-tool="stopwatch">
+
+                        스톱워치
+
+                    </button>
+
+                    <button data-tool="wheel">
+
+                        룰렛
+
+                    </button>
+
+                    <button data-tool="box">
+
+                        추첨통
+
+                    </button>
+
+                    <button id="finishGameButton"
+                            class="primary">
+
+                        경기 종료 및 결과 입력
+
+                    </button>
+
+                </div>
+
+                <p id="gamePermissionNotice"
+                   class="muted"
+                   hidden>
+
+                    최종 경기 순위와 포인트는
+                    관리자 계정에서 확정합니다.
+
+                </p>
+
+                <div class="display-panel">
+
+                    <h2 class="section-title">
+
+                        이번 게임 참여자
+
+                    </h2>
+
+                    <div id="participantTeamGrid"
+                         class="participant-team-grid"
+                         style="margin-top:16px">
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ============================
+             04. 결과 발표
+        ============================= -->
+
+        <section id="page-results"
+                 class="display-page">
+
+            <div class="slide-toolbar">
+
+                <select id="resultGameSelect"
+                        aria-label="결과 확인할 게임">
+
+                    <option value="">
+
+                        완료된 게임을 선택하세요.
+
+                    </option>
+
+                </select>
+
+                <button id="resultRefreshButton">
+
+                    결과 갱신
+
+                </button>
+
+            </div>
+
+            <div id="noGameResults"
+                 class="display-panel">
+
+                <p class="empty">
+
+                    발표할 게임 결과가 없습니다.
+
+                </p>
+
+            </div>
+
+            <div id="gameResultContent"
+                 class="stack"
+                 hidden>
+
+                <div class="result-title">
+
+                    <div class="eyebrow">
+
+                        GAME RESULTS
+
+                    </div>
+
+                    <h2 id="resultGameTitle">
+
+                        게임 결과
+
+                    </h2>
+
+                    <p id="resultGameDate"
+                       class="muted">
+
+                    </p>
+
+                </div>
+
+                <div id="resultGrid"
+                     class="result-grid">
+                </div>
+
+                <div id="cleaningResultPanel"
+                     class="display-panel"
+                     hidden>
+
+                    <h2 class="section-title">
+
+                        오늘의 청소 담당
+
+                    </h2>
+
+                    <div id="cleaningTeamName"
+                         class="big-number"
+                         style="margin-top:15px">
+
+                    </div>
+
+                </div>
+
+                <div id="mvpResultPanel"
+                     class="display-panel"
+                     hidden>
+
+                    <h2 class="section-title">
+
+                        팀별 MVP
+
+                    </h2>
+
+                    <div id="mvpResultGrid"
+                         class="result-grid"
+                         style="margin-top:16px">
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ============================
+             05. 게임 도구판
+        ============================= -->
+
+        <section id="page-tools"
+                 class="display-page">
+
+            <div class="tool-grid">
+
+                <button class="tool-card"
+                        data-tool="wheel">
+
+                    <span class="tool-icon">◉</span>
+
+                    <span class="tool-name">
+
+                        룰렛
+
+                    </span>
+
+                    <span class="tool-description">
+
+                        선택한 학생 중 무작위 추첨
+
+                    </span>
+
+                </button>
+
+                <button class="tool-card"
+                        data-tool="box">
+
+                    <span class="tool-icon">▣</span>
+
+                    <span class="tool-name">
+
+                        추첨통
+
+                    </span>
+
+                    <span class="tool-description">
+
+                        선택한 학생 중 이름 뽑기
+
+                    </span>
+
+                </button>
+
+                <button class="tool-card"
+                        data-tool="paper">
+
+                    <span class="tool-icon">◇</span>
+
+                    <span class="tool-name">
+
+                        종이 뽑기
+
+                    </span>
+
+                    <span class="tool-description">
+
+                        문방구 방식의 비공개 경품 뽑기
+
+                    </span>
+
+                </button>
+
+                <button class="tool-card"
+                        data-tool="timer">
+
+                    <span class="tool-icon">◷</span>
+
+                    <span class="tool-name">
+
+                        타이머
+
+                    </span>
+
+                    <span class="tool-description">
+
+                        제한 시간 카운트다운
+
+                    </span>
+
+                </button>
+
+                <button class="tool-card"
+                        data-tool="stopwatch">
+
+                    <span class="tool-icon">◴</span>
+
+                    <span class="tool-name">
+
+                        스톱워치
+
+                    </span>
+
+                    <span class="tool-description">
+
+                        경기 시간 측정
+
+                    </span>
+
+                </button>
+
+                <button class="tool-card"
+                        data-tool="scoreboard">
+
+                    <span class="tool-icon">▥</span>
+
+                    <span class="tool-name">
+
+                        점수판
+
+                    </span>
+
+                    <span class="tool-description">
+
+                        4개 팀 경기 점수 기록
+
+                    </span>
+
+                </button>
+
+            </div>
+
+        </section>
+
+
+        <!-- ============================
+             06. 순위 화면
+        ============================= -->
+
+        <section id="page-ranking"
+                 class="display-page">
+
+            <div class="display-panel">
+
+                <h2 class="section-title">
+
+                    개인 순위 TOP 5
+
+                </h2>
+
+                <div id="publicLeaderboard"
+                     style="margin-top:15px">
+
+                    <p class="empty">
+
+                        순위 정보가 없습니다.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+            <div class="display-panel">
+
+                <div class="row between">
+
+                    <h2 class="section-title">
+
+                        팀 순위
+
+                    </h2>
+
+                    <select id="teamRankingMode"
+                            style="width:auto">
+
+                        <option value="game_points">
+
+                            팀 경기 누적 점수
+
+                        </option>
+
+                        <option value="member_points">
+
+                            팀원 개인 점수 합계
+
+                        </option>
+
+                        <option value="wins">
+
+                            팀 경기 승리 횟수
+
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div id="teamRankingGrid"
+                     class="team-ranking-grid"
+                     style="margin-top:18px">
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+
+<!-- ====================================
+     출석 상태 선택 창
+===================================== -->
+
+<div id="attendanceDialog"
+     class="display-dialog"
+     hidden>
+
+    <div class="display-dialog-content stack">
+
+        <div class="row between">
+
+            <h2 id="attendanceDialogName"
+                class="dialog-heading">
+
+                학생 이름
+
+            </h2>
+
+            <button data-close="attendanceDialog">
+
+                ✕
+
+            </button>
+
+        </div>
+
+        <p id="attendanceDialogCurrent"
+           class="muted">
+
+            현재 상태: 미확인
+
+        </p>
+
+        <div class="attendance-options">
+
+            <button class="attendance-option present"
+                    data-attendance="present">
+
+                출석
+
+                <small style="display:block;
+                              margin-top:8px">
+
+                    +10 P
+
+                </small>
+
+            </button>
+
+            <button class="attendance-option late"
+                    data-attendance="late">
+
+                지각
+
+                <small style="display:block;
+                              margin-top:8px">
+
+                    +5 P
+
+                </small>
+
+            </button>
+
+            <button class="attendance-option early"
+                    data-attendance="early">
+
+                조퇴
+
+                <small style="display:block;
+                              margin-top:8px">
+
+                    5 P
+
+                </small>
+
+            </button>
+
+            <button class="attendance-option late_early"
+                    data-attendance="late_early">
+
+                지각 및 조퇴
+
+                <small style="display:block;
+                              margin-top:8px">
+
+                    5 P
+
+                </small>
+
+            </button>
+
+            <button id="absentButton"
+                    class="attendance-option absent"
+                    data-attendance="absent"
+                    hidden>
+
+                결석
+
+                <small style="display:block;
+                              margin-top:8px">
+
+                    0 P
+
+                </small>
+
+            </button>
+
+        </div>
+
+        <p id="attendanceDialogError"
+           class="error-message"
+           hidden>
+        </p>
+
+        <p class="muted"
+           style="font-size:13px;
+                  line-height:1.7">
+
+            출석 포인트는 하루에 한 번만 지급됩니다.
+            출석 상태가 변경되면 해당 날짜의
+            포인트가 다시 계산됩니다.
+
+        </p>
+
+    </div>
+
+</div>
+
+
+<!-- ====================================
+     게임 참여자 확인 창
+===================================== -->
+
+<div id="startGameDialog"
+     class="display-dialog"
+     hidden>
+
+    <div class="display-dialog-content wide stack">
+
+        <div class="row between">
+
+            <h2 class="dialog-heading">
+
+                게임 참여자 확인
+
+            </h2>
+
+            <button data-close="startGameDialog">
+
+                ✕
+
+            </button>
+
+        </div>
+
+        <h3 id="startGameTitle">
+
+            게임 이름
+
+        </h3>
+
+        <p class="muted"
+           style="line-height:1.7">
+
+            현재 출석 중인 학생이 자동 선택됩니다.
+
+            참여하지 않는 학생은 이름을 터치하여
+            선택을 해제할 수 있습니다.
+
+            결석 및 조퇴한 학생은 자동으로 제외됩니다.
+
+        </p>
+
+        <div class="row between wrap">
+
+            <strong style="font-size:23px">
+
+                참여 인원
+
+                <span id="selectedParticipantCount">
+
+                    0
+
+                </span>
+
+                명
+
+            </strong>
+
+            <div class="row wrap">
+
+                <button id="selectPresentButton">
+
+                    출석자 전체 선택
+
+                </button>
+
+                <button id="clearParticipantsButton">
+
+                    전체 해제
+
+                </button>
+
+            </div>
+
+        </div>
+
+        <div id="participantSelectionGrid"
+             class="selection-grid">
+        </div>
+
+        <p id="startGameError"
+           class="error-message"
+           hidden>
+        </p>
+
+        <button id="confirmStartGameButton"
+                class="primary full"
+                style="min-height:60px;
+                       font-size:22px">
+
+            참여자 확정 및 게임 시작
+
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- ====================================
+     경기 종료 및 순위 입력 창
+===================================== -->
+
+<div id="finishGameDialog"
+     class="display-dialog"
+     hidden>
+
+    <div class="display-dialog-content stack">
+
+        <div class="row between">
+
+            <h2 class="dialog-heading">
+
+                경기 결과 확정
+
+            </h2>
+
+            <button data-close="finishGameDialog">
+
+                ✕
+
+            </button>
+
+        </div>
+
+        <p id="finishGameTitle"
+           class="muted">
+        </p>
+
+        <p class="muted"
+           style="line-height:1.7">
+
+            팀별 최종 순위를 선택하세요.
+
+            동점인 팀은 동일한 순위를 선택하면 됩니다.
+
+            최종 순위에 따라 포인트가 자동 계산됩니다.
+
+        </p>
+
+        <div id="rankInputList"
+             class="stack">
+        </div>
+
+        <div id="rankPointsPreview"
+             class="panel">
+
+            순위를 입력하면 예상 지급 포인트가
+            표시됩니다.
+
+        </div>
+
+        <p id="finishGameError"
+           class="error-message"
+           hidden>
+        </p>
+
+        <button id="confirmFinishGameButton"
+                class="primary full"
+                style="min-height:60px;
+                       font-size:20px">
+
+            최종 결과 확정
+
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- 알림 -->
+
+<div id="toast"
+     class="display-toast"
+     role="status"
+     hidden>
+</div>
+
+
+<!-- 공용 화면 기능 연결 -->
+
+<script type="module"
+        src="./js/display.js">
+</script>
+
+</body>
+
+</html>
