@@ -3442,3 +3442,325 @@ async function initialize() {
 }
 
 initialize();
+
+
+// ========================================
+// 전자칠판 실시간 투표 참여 현황
+// ========================================
+
+let displayPollBusy = false;
+
+let displayPolls = [];
+
+let displayServerOffset = 0;
+
+
+function getDisplayPollPanel() {
+
+    let panel = document.getElementById(
+        'livePollPanel'
+    );
+
+    if (panel) return panel;
+
+    panel = document.createElement('section');
+
+    panel.id = 'livePollPanel';
+
+    panel.hidden = true;
+
+    panel.style.cssText = `
+
+        position:fixed;
+        inset:8%;
+        z-index:900;
+        padding:28px;
+        overflow:auto;
+        background:#111827;
+        color:#ffffff;
+        border:2px solid #475569;
+        border-radius:20px;
+        box-shadow:0 0 0 100vmax #0009;
+
+    `;
+
+    document.body.appendChild(panel);
+
+    return panel;
+
+}
+
+
+async function syncDisplayPolls() {
+
+    if (
+        !state.profile ||
+        displayPollBusy ||
+        document.hidden
+    ) return;
+
+    displayPollBusy = true;
+
+    try {
+
+        const { data, error } =
+            await supabase.rpc(
+                'get_poll_progress'
+            );
+
+        if (error) throw error;
+
+        displayServerOffset =
+
+            Date.parse(data.server_time) -
+            Date.now();
+
+        displayPolls = data.polls ?? [];
+
+        renderDisplayPolls();
+
+    } catch (error) {
+
+        console.error(
+            '투표 현황 조회 오류',
+            error
+        );
+
+    } finally {
+
+        displayPollBusy = false;
+
+    }
+
+}
+
+
+function renderDisplayPolls() {
+
+    const panel = getDisplayPollPanel();
+
+    panel.hidden = !displayPolls.length;
+
+    if (!displayPolls.length) return;
+
+    panel.innerHTML = `
+
+        <h1 style="text-align:center;
+                   font-size:36px">
+
+            실시간 투표 현황
+
+        </h1>
+
+        <div style="
+
+            display:grid;
+            grid-template-columns:
+                repeat(2,minmax(0,1fr));
+            gap:20px;
+            margin-top:24px;
+
+        ">
+
+            ${displayPolls.map(poll => {
+
+                const students =
+                    poll.students ?? [];
+
+                const completed = students.filter(
+                    s => s.voted
+                ).length;
+
+                return `
+
+                    <div style="
+
+                        background:#1e293b;
+                        padding:20px;
+                        border-radius:14px;
+
+                    ">
+
+                        <h2>
+
+                            ${esc(poll.team_name)}
+
+                            ·
+
+                            ${poll.kind === 'leader'
+                                ? '팀장'
+                                : 'MVP'}
+
+                        </h2>
+
+                        <div style="
+
+                            display:flex;
+                            justify-content:space-between;
+                            margin:14px 0;
+                            font-size:24px;
+
+                        ">
+
+                            <strong
+                                data-display-countdown=
+                                    "${poll.poll_id}">
+
+                                ${poll.round_number}차 투표
+
+                            </strong>
+
+                            <strong>
+
+                                ${completed}
+                                /
+                                ${students.length}
+
+                            </strong>
+
+                        </div>
+
+                        <div style="
+
+                            display:grid;
+                            grid-template-columns:
+                                repeat(4,minmax(0,1fr));
+                            gap:10px;
+
+                        ">
+
+                            ${students.map(s => `
+
+                                <div style="
+
+                                    padding:14px 5px;
+                                    border-radius:10px;
+                                    text-align:center;
+                                    background:${
+                                        s.voted
+                                            ? '#166534'
+                                            : '#374151'
+                                    };
+
+                                ">
+
+                                    <strong>
+
+                                        ${String(
+                                            s.student_id
+                                        ).padStart(2,'0')}
+
+                                        ${esc(
+                                            s.student_name
+                                        )}
+
+                                    </strong>
+
+                                    <div style="
+                                        margin-top:8px;
+                                        font-size:13px">
+
+                                        ${s.voted
+
+                                            ? '투표 완료'
+
+                                            : '미투표'}
+
+                                    </div>
+
+                                </div>
+
+                            `).join('')}
+
+                        </div>
+
+                    </div>
+
+                `;
+
+            }).join('')}
+
+        </div>
+
+        <p style="
+
+            text-align:center;
+            margin-top:24px;
+            color:#94a3b8;
+
+        ">
+
+            개인 화면에서 투표해주세요.
+
+        </p>
+
+    `;
+
+    updateDisplayPollTimers();
+
+}
+
+
+function updateDisplayPollTimers() {
+
+    document.querySelectorAll(
+
+        '[data-display-countdown]'
+
+    ).forEach(element => {
+
+        const poll = displayPolls.find(p =>
+
+            String(p.poll_id) ===
+
+            element.dataset.displayCountdown
+
+        );
+
+        if (!poll) return;
+
+        if (poll.needs_restart) {
+
+            element.textContent =
+                '재투표 대기';
+
+            return;
+
+        }
+
+        const remaining = Math.max(
+
+            0,
+
+            Math.ceil(
+
+                (
+                    Date.parse(poll.ends_at) -
+                    Date.now() -
+                    displayServerOffset
+                ) / 1000
+
+            )
+
+        );
+
+        element.textContent = remaining > 0
+
+            ? `${poll.round_number}차 · ${remaining}초`
+
+            : '집계 중...';
+
+        element.style.color = remaining <= 5
+
+            ? '#f87171'
+
+            : '#fbbf24';
+
+    });
+
+}
+
+
+setInterval(syncDisplayPolls, 1000);
+
+setInterval(updateDisplayPollTimers, 250);
