@@ -1,0 +1,1481 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>만국기 | 3반게임</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #0b1120;
+    color: #f8fafc;
+    font-family: system-ui, sans-serif;
+}
+
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    border-bottom: 1px solid #334155;
+}
+
+header strong {
+    font-size: 20px;
+}
+
+small, .muted {
+    color: #94a3b8;
+}
+
+main {
+    padding: 12px;
+    max-width: 1800px;
+    margin: auto;
+}
+
+button, a.button {
+    border: 1px solid #475569;
+    border-radius: 10px;
+    background: #1e293b;
+    color: white;
+    padding: 12px 18px;
+    font: inherit;
+    font-weight: bold;
+    cursor: pointer;
+    text-decoration: none;
+    touch-action: manipulation;
+}
+
+button.primary {
+    background: #2563eb;
+    border-color: #2563eb;
+}
+
+button.danger {
+    background: #7f1d1d;
+}
+
+button:disabled {
+    opacity: .45;
+    cursor: default;
+}
+
+.toolbar {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 12px 0;
+}
+
+.center {
+    text-align: center;
+}
+
+.panel {
+    background: #172033;
+    border: 1px solid #334155;
+    border-radius: 18px;
+    padding: 22px;
+    margin: 15px 0;
+}
+
+.round {
+    color: #94a3b8;
+    font-weight: 800;
+    letter-spacing: 3px;
+    font-size: 18px;
+}
+
+.timer {
+    font-size: clamp(32px, 5vw, 64px);
+    font-weight: 900;
+    color: #fbbf24;
+    font-variant-numeric: tabular-nums;
+}
+
+.memory-stage {
+    height: 68vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.memory-stage img {
+    width: 80vw;
+    height: 58vh;
+    object-fit: contain;
+}
+
+.flags-grid {
+    display: grid;
+    grid-template-columns: repeat(5,minmax(0,1fr));
+    gap: 6px;
+}
+
+.flag-card {
+    background: #1e293b;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    text-align: center;
+    padding: 4px;
+    min-width: 0;
+}
+
+.flag-card img {
+    width: 100%;
+    height: 9vh;
+    object-fit: contain;
+    display: block;
+}
+
+.flag-number {
+    font-size: clamp(14px,1.5vw,22px);
+    font-weight: bold;
+}
+
+.answer-grid {
+    display: grid;
+    grid-template-columns: repeat(5,minmax(0,1fr));
+    gap: 8px;
+    max-width: 500px;
+    margin: 20px auto;
+}
+
+.tile {
+    aspect-ratio: 1;
+    padding: 0;
+    font-size: 24px;
+}
+
+.tile.selected {
+    background: #2563eb;
+    border-color: #93c5fd;
+}
+
+.score-grid {
+    display: grid;
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    gap: 12px;
+}
+
+.score-card {
+    background: #1e293b;
+    border: 2px solid #475569;
+    border-radius: 14px;
+    padding: 18px 8px;
+    text-align: center;
+}
+
+.score-card h2 {
+    margin: 5px 0;
+}
+
+.big {
+    font-size: clamp(32px,6vw,80px);
+    font-weight: 900;
+}
+
+.correct {
+    border: 3px solid #22c55e;
+    background: #14532d;
+}
+
+.review-grid {
+    margin: 12px 0;
+}
+
+.review-grid img {
+    height: 60px;
+}
+
+details {
+    margin: 14px 0;
+    padding: 15px;
+    background: #172033;
+    border-radius: 12px;
+}
+
+summary {
+    cursor: pointer;
+    font-weight: bold;
+}
+
+#error {
+    color: #fca5a5;
+    text-align: center;
+    padding: 4px;
+}
+
+#error:empty {
+    display: none;
+}
+
+#connection {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 11px;
+    padding: 4px;
+}
+
+footer {
+    text-align: center;
+    color: #64748b;
+    font-size: 11px;
+    padding: 10px;
+}
+
+@media(max-width:600px) {
+    main {
+        padding: 12px;
+    }
+
+    .score-grid {
+        grid-template-columns: repeat(2,1fr);
+    }
+
+    header {
+        padding: 10px;
+    }
+
+    .panel {
+        padding: 15px;
+    }
+}
+
+body.board-mode footer {
+    display: none;
+}
+
+body.board-mode.answer-mode header {
+    padding: 5px 12px;
+}
+
+body.board-mode.answer-mode .timer {
+    font-size: 30px;
+}
+
+body.board-mode.answer-mode main {
+    padding: 5px 12px;
+}
+
+body.board-mode.answer-mode .flag-card img {
+    height: 9vh;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div>
+        <strong>만국기</strong>
+        <small> · 3반게임</small>
+    </div>
+
+    <div>
+        <button id="fullscreen">전체화면</button>
+        <a class="button" id="back" href="index.html">
+            돌아가기
+        </a>
+    </div>
+</header>
+
+<div id="connection">접속 확인 중...</div>
+<div id="error"></div>
+
+<main id="app">
+    <div class="panel center">
+        게임 정보를 불러오는 중...
+    </div>
+</main>
+
+<footer>Made by hyojin</footer>
+
+<script type="module">
+
+import { supabase } from './js/config.js';
+
+const app = document.getElementById('app');
+const errorBox = document.getElementById('error');
+const connection = document.getElementById('connection');
+
+let state = null;
+let offset = 0;
+let loading = false;
+let submitting = false;
+let controlling = false;
+
+let selected = [];
+let lastRound = '';
+let lastRender = '';
+let lastMemoryIndex = -1;
+let revision = 0;
+
+const imageCache = new Map();
+
+const colors = [
+    '#ef4444',
+    '#3b82f6',
+    '#22c55e',
+    '#eab308'
+];
+
+function esc(value) {
+    return String(value ?? '').replace(
+        /[&<>"']/g,
+        c => ({
+            '&':'&amp;',
+            '<':'&lt;',
+            '>':'&gt;',
+            '"':'&quot;',
+            "'":'&#39;'
+        })[c]
+    );
+}
+
+function showError(message) {
+    errorBox.textContent = message || '';
+}
+
+function flagUrl(code) {
+    return 'https://flagcdn.com/' +
+        encodeURIComponent(code) + '.svg';
+}
+
+function preload(flags) {
+
+    for (const code of flags || []) {
+
+        if (imageCache.has(code)) continue;
+
+        const image = new Image();
+
+        image.src = flagUrl(code);
+
+        imageCache.set(code, image);
+
+    }
+
+}
+
+function serverNow() {
+    return Date.now() + offset;
+}
+
+function elapsed() {
+
+    if (!state?.started_at) return 0;
+
+    return (
+        serverNow() -
+        Date.parse(state.started_at)
+    ) / 1000;
+
+}
+
+function remaining() {
+
+    return Math.min(
+        60,
+        Math.max(
+            0,
+            Math.ceil(60 - elapsed())
+        )
+    );
+
+}
+
+function board() {
+
+    return ['admin','display']
+        .includes(state?.role);
+
+}
+
+function activeTeam() {
+
+    return (state.active_teams || [])
+        .includes(state.team_id);
+
+}
+
+function teamName(id) {
+
+    return state.teams.find(
+        t => Number(t.id) === Number(id)
+    )?.name || id + '팀';
+
+}
+
+function flagGrid(flags, correct = [], review = false) {
+
+    return `
+        <div class="flags-grid ${
+            review ? 'review-grid' : ''
+        }">
+
+            ${(flags || []).map((code,i) => `
+
+                <div class="flag-card ${
+                    correct.includes(i+1)
+                    ? 'correct' : ''
+                }">
+
+                    <div class="flag-number">
+                        ${i+1}
+                    </div>
+
+                    <img
+                        src="${flagUrl(code)}"
+                        alt="국기 ${i+1}"
+                        draggable="false">
+
+                </div>
+
+            `).join('')}
+
+        </div>
+    `;
+
+}
+
+function scoreCards(final = false) {
+
+    const teams = [...state.teams];
+
+    if (final) {
+        teams.sort((a,b) => a.rank-b.rank);
+    }
+
+    return `
+        <div class="score-grid">
+
+            ${teams.map(t => `
+
+                <div class="score-card"
+                     style="border-color:${
+                         colors[t.id-1] || '#475569'
+                     }">
+
+                    <h2>${esc(t.name)}</h2>
+
+                    ${final
+
+                        ? `<div class="big">
+                            ${t.rank}위
+                           </div>`
+
+                        : `<div class="big">
+                            ${t.round_score ?? '-'}
+                            ${t.round_score != null
+                                ? '/5' : ''}
+                           </div>`
+
+                    }
+
+                    <div class="muted">
+                        기본 라운드 누적
+                        ${t.total}점
+                    </div>
+
+                    ${
+                        !final &&
+                        state.round_no > 3 &&
+                        !state.active_teams.includes(t.id)
+
+                        ? '<p>순위 확정 · 미참여</p>'
+
+                        : ''
+                    }
+
+                </div>
+
+            `).join('')}
+
+        </div>
+    `;
+
+}
+
+function controls() {
+
+    if (!board()) return '';
+
+    let html = '<div class="toolbar">';
+
+    if (state.phase === 'waiting') {
+
+        html += `
+            <button class="primary"
+                    data-action="start">
+                1라운드 시작
+            </button>
+        `;
+
+    }
+
+    if (state.phase === 'result') {
+
+        const ranks = state.teams.map(t => t.rank);
+
+        const tied =
+            new Set(ranks).size !== ranks.length;
+
+        if (
+            state.round_no < 3 ||
+            (tied && state.round_no < 5)
+        ) {
+
+            html += `
+                <button class="primary"
+                        data-action="start">
+
+                    ${state.round_no+1}라운드 시작
+
+                    ${state.round_no >= 3
+                        ? ' · 동점 팀 결선'
+                        : ''}
+
+                </button>
+            `;
+
+        }
+
+        if (
+            state.round_no >= 3 &&
+            (!tied || state.round_no === 5)
+        ) {
+
+            html += `
+                <button class="primary"
+                        data-action="finish">
+                    게임 종료 및 답지 공개
+                </button>
+            `;
+
+        }
+
+    }
+
+    if (
+        state.role === 'admin' &&
+        ['waiting','result','finished']
+            .includes(state.phase)
+    ) {
+
+        html += `
+            <button class="danger"
+                    data-action="reset">
+                게임 초기화
+            </button>
+        `;
+
+    }
+
+    return html + '</div>';
+
+}
+
+function render() {
+
+    if (!state) return;
+
+    document.body.classList.toggle(
+        'board-mode', board()
+    );
+
+    document.body.classList.toggle(
+        'answer-mode',
+        state.phase === 'answer'
+    );
+
+    const key = JSON.stringify([
+        state.phase,
+        state.round_no,
+        state.run_id,
+        state.role,
+        state.team_id,
+        state.is_leader,
+        state.active_teams,
+        state.teams,
+        state.memory_flags,
+        state.question_flags,
+        selected,
+        submitting
+    ]);
+
+    if (key === lastRender) return;
+
+    lastRender = key;
+
+    const round = `
+        <div class="round center">
+
+            ROUND ${state.round_no}
+
+            ${state.round_no > 3
+                ? ' · 결선'
+                : ''}
+
+        </div>
+    `;
+
+    if (state.phase === 'waiting') {
+
+        app.innerHTML = `
+            <div class="panel center">
+
+                <h1>만국기 기억력 게임</h1>
+
+                <h2>20개의 국기를 기억하라!</h2>
+
+                <p>국기당 1초 · 동일 순서 3회</p>
+
+                <p>25개 중 정답 5개 찾기</p>
+
+                <p>제한시간 60초</p>
+
+                <p>기본 3라운드 / 최대 5라운드</p>
+
+                <p class="muted">
+
+                    ${board()
+                        ? '준비가 되면 시작하세요.'
+                        : '게임 시작을 기다려주세요.'}
+
+                </p>
+
+            </div>
+
+            ${controls()}
+        `;
+
+    } else if (state.phase === 'memory') {
+
+        if (board()) {
+
+            preload(state.memory_flags);
+
+            app.innerHTML = `
+
+                ${round}
+
+                <div class="center muted"
+                     id="memoryProgress">
+                </div>
+
+                <div class="memory-stage">
+
+                    <div class="big"
+                         id="memoryCountdown">
+                    </div>
+
+                    <img id="memoryImage"
+                         style="display:none"
+                         alt=""
+                         draggable="false">
+
+                </div>
+
+            `;
+
+            lastMemoryIndex = -1;
+
+        } else {
+
+            app.innerHTML = `
+
+                ${round}
+
+                <div class="panel center">
+
+                    <h1>국기를 기억하세요!</h1>
+
+                    <div class="timer"
+                         id="timer">60</div>
+
+                    <p>전자칠판을 확인해주세요.</p>
+
+                    <p class="muted">
+
+                        ${activeTeam()
+
+                            ? '암기 단계가 끝나면 문제 풀이가 시작됩니다.'
+
+                            : '이번 결선 라운드는 참여 대상이 아닙니다.'}
+
+                    </p>
+
+                </div>
+
+            `;
+
+        }
+
+    } else if (state.phase === 'answer') {
+
+        if (board()) {
+
+            app.innerHTML = `
+
+                ${round}
+
+                <div class="center">
+
+                    <span class="timer"
+                          id="timer">60</span>
+
+                    <div>
+
+                        등장했던 국기 5개를 찾으세요.
+
+                    </div>
+
+                </div>
+
+                ${flagGrid(state.question_flags)}
+
+            `;
+
+        } else if (!activeTeam()) {
+
+            app.innerHTML = `
+
+                ${round}
+
+                <div class="panel center">
+
+                    <h1>추가 라운드 진행 중</h1>
+
+                    <div class="timer"
+                         id="timer">60</div>
+
+                    <p>이번 라운드 참여 대상이 아닙니다.</p>
+
+                </div>
+
+            `;
+
+        } else if (state.is_leader) {
+
+            app.innerHTML = `
+
+                ${round}
+
+                <div class="center">
+
+                    <div class="timer"
+                         id="timer">60</div>
+
+                    <h2>
+                        ${esc(teamName(state.team_id))}
+                    </h2>
+
+                    <p>
+
+                        정답 선택
+
+                        <strong>
+                            ${selected.length}/5
+                        </strong>
+
+                    </p>
+
+                </div>
+
+                <div class="answer-grid">
+
+                    ${Array.from(
+                        {length:25},
+                        (_,i) => `
+
+                        <button
+
+                            class="tile ${
+                                selected.includes(i+1)
+                                    ? 'selected' : ''
+                            }"
+
+                            data-choice="${i+1}"
+
+                            ${
+                                submitting ||
+                                (
+                                    selected.length === 5 &&
+                                    !selected.includes(i+1)
+                                )
+
+                                ? 'disabled'
+
+                                : ''
+                            }>
+
+                            ${i+1}
+
+                        </button>
+
+                    `).join('')}
+
+                </div>
+
+                <div class="center">
+
+                    <button
+                        data-clear="true"
+                        ${submitting ? 'disabled' : ''}>
+
+                        선택 초기화
+
+                    </button>
+
+                    <p class="muted">
+
+                        ${submitting
+
+                            ? '저장 중...'
+
+                            : '선택한 답안이 저장되었습니다.'}
+
+                    </p>
+
+                    <p class="muted">
+
+                        제한시간 내 자유롭게 수정 가능합니다.
+
+                    </p>
+
+                </div>
+
+            `;
+
+        } else {
+
+            app.innerHTML = `
+
+                ${round}
+
+                <div class="panel center">
+
+                    <div class="timer"
+                         id="timer">60</div>
+
+                    <h1>
+
+                        팀장에게 의견을 전달해주세요!
+
+                    </h1>
+
+                    <p>
+
+                        팀원들과 상의하여
+                        정답 5개를 찾아보세요.
+
+                    </p>
+
+                    <p class="muted">
+
+                        정답 입력은 팀장만 가능합니다.
+
+                    </p>
+
+                </div>
+
+            `;
+
+        }
+
+    } else if (state.phase === 'result') {
+
+        app.innerHTML = `
+
+            ${round}
+
+            <h1 class="center">
+                라운드 결과
+            </h1>
+
+            ${scoreCards()}
+
+            <p class="center muted">
+
+                정답은 게임 종료 후 공개됩니다.
+
+            </p>
+
+            ${controls()}
+
+        `;
+
+    } else if (state.phase === 'finished') {
+
+        app.innerHTML = `
+
+            <h1 class="center">
+                최종 순위
+            </h1>
+
+            ${scoreCards(true)}
+
+            ${state.role === 'admin' ? `
+
+                <div class="panel center">
+
+                    기존 관리자 화면에서
+                    위 순위를 입력하고
+                    포인트 지급 및 MVP 투표를
+                    진행하세요.
+
+                    <div class="toolbar">
+
+                        <a class="button"
+                           href="admin.html">
+
+                            관리자 화면
+
+                        </a>
+
+                    </div>
+
+                </div>
+
+            ` : ''}
+
+            <h2>문제 및 답지</h2>
+
+            ${(state.review || []).map(r => `
+
+                <details>
+
+                    <summary>
+
+                        ROUND ${r.round_no}
+                        · 문제 및 팀별 풀이
+
+                    </summary>
+
+                    <h3>암기 국기 20개</h3>
+
+                    ${flagGrid(
+                        r.memory_flags,
+                        [],
+                        true
+                    )}
+
+                    <h3>문제 및 정답</h3>
+
+                    <p class="muted">
+
+                        초록색 테두리가 정답입니다.
+
+                    </p>
+
+                    ${flagGrid(
+                        r.question_flags,
+                        r.correct,
+                        true
+                    )}
+
+                    <p>
+
+                        정답 번호:
+
+                        <strong>
+
+                            ${r.correct.join(', ')}
+
+                        </strong>
+
+                    </p>
+
+                    <h3>팀별 선택 내역</h3>
+
+                    ${(r.answers || []).map(a => `
+
+                        <div class="panel">
+
+                            <strong>
+
+                                ${esc(teamName(a.team_id))}
+                                · ${a.score}점
+
+                            </strong>
+
+                            <p>
+
+                                선택:
+
+                                ${a.choices.length
+
+                                    ? a.choices.join(', ')
+
+                                    : '선택 없음'}
+
+                            </p>
+
+                            <p>
+
+                                맞힌 번호:
+
+                                ${a.choices.filter(n =>
+                                    r.correct.includes(n)
+                                ).join(', ') || '없음'}
+
+                            </p>
+
+                            <p>
+
+                                틀린 번호:
+
+                                ${a.choices.filter(n =>
+                                    !r.correct.includes(n)
+                                ).join(', ') || '없음'}
+
+                            </p>
+
+                        </div>
+
+                    `).join('')}
+
+                </details>
+
+            `).join('')}
+
+            ${controls()}
+
+        `;
+
+    }
+
+    updateClock();
+
+}
+
+function updateClock() {
+
+    if (!state) return;
+
+    const timer =
+        document.getElementById('timer');
+
+    if (timer) {
+
+        timer.textContent =
+            remaining() + '초';
+
+        timer.style.color =
+            remaining() <= 10
+
+            ? '#f87171'
+
+            : '#fbbf24';
+
+    }
+
+    if (
+        state.phase === 'answer' &&
+        remaining() <= 0
+    ) {
+
+        document.querySelectorAll(
+
+            '[data-choice],[data-clear]'
+
+        ).forEach(b => b.disabled = true);
+
+        if (timer) {
+
+            timer.textContent = '채점 중...';
+
+        }
+
+    }
+
+    if (
+        state.phase !== 'memory' ||
+        !board()
+    ) return;
+
+    const image =
+        document.getElementById('memoryImage');
+
+    const countdown =
+        document.getElementById('memoryCountdown');
+
+    const progress =
+        document.getElementById('memoryProgress');
+
+    if (!image || !countdown || !progress) return;
+
+    const seconds = elapsed();
+
+    if (seconds < 0) {
+
+        image.style.display = 'none';
+
+        countdown.textContent =
+            Math.ceil(-seconds);
+
+        progress.textContent = '잠시 후 시작';
+
+        return;
+
+    }
+
+    if (seconds >= 60) {
+
+        image.style.display = 'none';
+
+        countdown.textContent =
+            '문제 준비 중...';
+
+        return;
+
+    }
+
+    const index = Math.floor(seconds);
+
+    if (index !== lastMemoryIndex) {
+
+        const code =
+            state.memory_flags?.[index % 20];
+
+        if (!code) return;
+
+        lastMemoryIndex = index;
+
+        countdown.textContent = '';
+
+        image.src = flagUrl(code);
+
+        image.style.display = 'block';
+
+        progress.textContent =
+
+            `${Math.floor(index/20)+1}/3회차` +
+
+            ` · ${index%20+1}/20`;
+
+    }
+
+}
+
+async function sync() {
+
+    if (
+        loading ||
+        submitting ||
+        controlling
+    ) return;
+
+    loading = true;
+
+    const currentRevision = revision;
+
+    try {
+
+        const start = Date.now();
+
+        const {data,error} =
+            await supabase.rpc('flag_state');
+
+        if (error) throw error;
+
+        if (
+            currentRevision !== revision ||
+            submitting ||
+            controlling
+        ) return;
+
+        if (!data) {
+            throw new Error('게임 데이터가 없습니다.');
+        }
+
+        offset = Date.parse(data.server_time) -
+            (start + Date.now()) / 2;
+
+        const roundKey =
+            `${data.run_id}:${data.round_no}`;
+
+        if (lastRound !== roundKey) {
+
+            lastRound = roundKey;
+
+            lastRender = '';
+
+        }
+
+        selected = data.choices || [];
+
+        state = data;
+
+        if (board()) {
+
+            preload(data.memory_flags);
+
+            preload(data.question_flags);
+
+        }
+
+        document.getElementById('back').href =
+
+            data.role === 'admin'
+
+                ? 'admin.html'
+
+                : data.role === 'display'
+
+                    ? 'display.html'
+
+                    : 'student.html';
+
+        connection.textContent = '● 연결됨';
+
+        showError('');
+
+        render();
+
+    } catch(error) {
+
+        connection.textContent =
+            '연결 오류 · 재연결 중';
+
+        showError(error.message);
+
+    } finally {
+
+        loading = false;
+
+    }
+
+}
+
+async function submit(next) {
+
+    if (
+        submitting ||
+        !state ||
+        state.phase !== 'answer' ||
+        !state.is_leader ||
+        !activeTeam() ||
+        remaining() <= 0 ||
+        next.length > 5
+    ) return;
+
+    submitting = true;
+
+    revision++;
+
+    const previous = [...selected];
+
+    selected = next;
+
+    lastRender = '';
+
+    render();
+
+    try {
+
+        const {error} = await supabase.rpc(
+
+            'flag_submit',
+
+            {
+                p_round: state.round_no,
+                p_run: state.run_id,
+                p_choices: next
+            }
+
+        );
+
+        if (error) throw error;
+
+        showError('');
+
+    } catch(error) {
+
+        selected = previous;
+
+        showError(
+            '답안 저장 실패: ' + error.message
+        );
+
+    } finally {
+
+        submitting = false;
+
+        revision++;
+
+        lastRender = '';
+
+        render();
+
+    }
+
+}
+
+async function control(action) {
+
+    if (controlling || !board()) return;
+
+    if (
+        action === 'reset' &&
+        !confirm(
+            '만국기 게임을 초기화할까요? ' +
+            '현재 결과는 화면에서 사라집니다.'
+        )
+    ) return;
+
+    if (
+        action === 'finish' &&
+        !confirm(
+            '게임을 종료하고 답지를 공개할까요?'
+        )
+    ) return;
+
+    controlling = true;
+
+    revision++;
+
+    document.querySelectorAll(
+        '[data-action]'
+    ).forEach(b => b.disabled = true);
+
+    try {
+
+        const {error} = await supabase.rpc(
+
+            'flag_control',
+
+            {p_action:action}
+
+        );
+
+        if (error) throw error;
+
+        lastRender = '';
+
+    } catch(error) {
+
+        alert(error.message);
+
+    } finally {
+
+        controlling = false;
+
+        revision++;
+
+        lastRender = '';
+
+        render();
+
+        await sync();
+
+    }
+
+}
+
+app.addEventListener('click', event => {
+
+    const button =
+        event.target.closest('button');
+
+    if (!button || button.disabled) return;
+
+    if (button.dataset.action) {
+
+        control(button.dataset.action);
+
+    } else if (button.dataset.choice) {
+
+        const n = Number(button.dataset.choice);
+
+        if (selected.includes(n)) {
+
+            submit(selected.filter(x => x !== n));
+
+        } else if (selected.length < 5) {
+
+            submit([...selected,n]);
+
+        }
+
+    } else if (button.dataset.clear) {
+
+        submit([]);
+
+    }
+
+});
+
+document.getElementById('fullscreen')
+    .addEventListener('click', async () => {
+
+        try {
+
+            if (document.fullscreenElement) {
+
+                await document.exitFullscreen();
+
+            } else if (
+                document.documentElement.requestFullscreen
+            ) {
+
+                await document.documentElement
+                    .requestFullscreen();
+
+            }
+
+        } catch(error) {
+
+            showError('전체화면을 지원하지 않습니다.');
+
+        }
+
+    });
+
+async function init() {
+
+    try {
+
+        const {data,error} =
+            await supabase.auth.getSession();
+
+        if (error) throw error;
+
+        if (!data.session) {
+
+            location.href = 'index.html';
+
+            return;
+
+        }
+
+        await sync();
+
+        setInterval(sync,700);
+
+        setInterval(updateClock,50);
+
+    } catch(error) {
+
+        showError(error.message);
+
+    }
+
+}
+
+init();
+
+</script>
+
+</body>
+</html>
