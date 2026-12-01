@@ -1095,7 +1095,12 @@ function renderTeamGameHistory() {
 
 function canVote(poll) {
 
-    if (!poll.open) return false;
+    if (!poll.open || poll.needs_restart) return false;
+
+    if (
+        !poll.ends_at ||
+        Date.now() >= Date.parse(poll.ends_at)
+    ) return false;
 
     if (
 
@@ -1189,8 +1194,18 @@ function renderVotes() {
 
                         <strong>
 
-                            ${esc(pollTitle(poll))}
+${esc(pollTitle(poll))}
 
+<span
+    data-vote-countdown="${poll.id}"
+    style="display:block;
+           color:#f59e0b;
+           font-size:22px;
+           margin-top:6px">
+
+    ${poll.round_number ?? 1}차 투표
+
+</span>
                         </strong>
 
                         <span class="badge">
@@ -1220,8 +1235,12 @@ function renderVotes() {
 
                         <div class="vote-candidates">
 
-                            ${members.map(member => `
+${members.filter(member =>
 
+    (state.pollCandidates?.[poll.id] ?? [])
+        .some(id => Number(id) === Number(member.id))
+
+).map(member => `
                                 <button
 
                                     class="vote-candidate
@@ -2473,3 +2492,170 @@ async function initialize() {
 }
 
 initialize();
+
+// ========================================
+// 실시간 투표 및 결선 동기화
+// ========================================
+
+let timedVoteBusy = false;
+
+let timedVoteSignature = '';
+
+async function syncTimedVotes() {
+
+    if (
+        !state.profile ||
+        timedVoteBusy ||
+        state.loading ||
+        document.hidden
+    ) return;
+
+    timedVoteBusy = true;
+
+    try {
+
+        const { data: polls, error } =
+            await supabase
+                .from('polls')
+                .select('*')
+                .order('id', {
+                    ascending: false
+                });
+
+        if (error) throw error;
+
+        const { data: votes, error: voteError } =
+            await supabase
+                .from('votes')
+                .select('poll_id,voter,candidate')
+                .eq(
+                    'voter',
+                    state.profile.student_id
+                );
+
+        if (voteError) throw voteError;
+
+        const signature = JSON.stringify([
+            polls,
+            votes
+        ]);
+
+        if (signature !== timedVoteSignature) {
+
+            const candidates = {};
+
+            await Promise.all(
+
+                polls.filter(poll =>
+
+                    poll.open && canVote(poll)
+
+                ).map(async poll => {
+
+                    const { data, error } =
+                        await supabase.rpc(
+
+                            'get_poll_candidates',
+
+                            {
+                                p_poll: poll.id
+                            }
+
+                        );
+
+                    if (!error) {
+
+                        candidates[poll.id] =
+                            (data ?? []).map(
+                                row => row.student_id
+                            );
+
+                    }
+
+                })
+
+            );
+
+            state.polls = polls;
+
+            state.votes = votes;
+
+            state.pollCandidates = candidates;
+
+            timedVoteSignature = signature;
+
+            renderVotes();
+
+        }
+
+    } catch (error) {
+
+        console.error('투표 동기화 오류', error);
+
+    } finally {
+
+        timedVoteBusy = false;
+
+    }
+
+}
+
+
+function updateVoteCountdowns() {
+
+    document.querySelectorAll(
+        '[data-vote-countdown]'
+    ).forEach(element => {
+
+        const poll = state.polls.find(p =>
+
+            String(p.id) ===
+            element.dataset.voteCountdown
+
+        );
+
+        if (!poll) return;
+
+        const remaining = Math.max(
+
+            0,
+
+            Math.ceil(
+
+                (Date.parse(poll.ends_at) -
+                 Date.now()) / 1000
+
+            )
+
+        );
+
+        element.textContent =
+
+            `${poll.round_number ?? 1}차 투표 · ` +
+
+            `${remaining || 0}초`;
+
+        if (remaining <= 0) {
+
+            element.textContent = '집계 중...';
+
+            document.querySelectorAll(
+
+                `[data-poll="${poll.id}"]`
+
+            ).forEach(button => {
+
+                button.disabled = true;
+
+            });
+
+        }
+
+    });
+
+}
+
+
+setInterval(syncTimedVotes, 1500);
+
+setInterval(updateVoteCountdowns, 250);
