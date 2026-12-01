@@ -1,0 +1,1355 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#10141e">
+<title>3반게임</title>
+
+<style>
+:root {
+  --bg: #10141e;
+  --panel: #1b2230;
+  --panel2: #252e3e;
+  --line: #343e50;
+  --text: #f1f4fa;
+  --muted: #929eb3;
+  --green: #45d49b;
+  --accent: #819bff;
+  --a: #f47777;
+  --b: #689bff;
+  --c: #45d49b;
+  --d: #e9bd65;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Pretendard, "Noto Sans KR", Arial, sans-serif;
+}
+
+button, input, select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+  color: var(--text);
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+
+button:hover {
+  filter: brightness(1.15);
+}
+
+button:active {
+  transform: scale(.97);
+}
+
+input, select {
+  min-width: 0;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 9px;
+}
+
+h1, h2, h3, p {
+  margin: 0;
+}
+
+h2 {
+  font-size: 23px;
+}
+
+h3 {
+  font-size: 16px;
+  margin-bottom: 14px;
+}
+
+small, .muted {
+  color: var(--muted);
+}
+
+#app {
+  display: flex;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.sidebar {
+  width: 150px;
+  flex-shrink: 0;
+  padding: 20px 12px;
+  background: #141925;
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.brand {
+  font-size: 25px;
+  font-weight: 900;
+  letter-spacing: -1.5px;
+  padding: 8px 5px;
+}
+
+.brand-sub {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--muted);
+  margin-bottom: 24px;
+}
+
+.nav {
+  text-align: left;
+  background: transparent;
+  border-color: transparent;
+  padding: 14px 12px;
+  color: var(--muted);
+}
+
+.nav.active {
+  background: #2c3959;
+  color: #b5c5ff;
+  border-color: #435582;
+}
+
+.version {
+  margin-top: auto;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+main {
+  flex: 1;
+  min-width: 0;
+  padding: 22px;
+  overflow: auto;
+}
+
+.page {
+  display: none;
+}
+
+.page.active {
+  display: block;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.eyebrow {
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  margin-bottom: 5px;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 18px;
+}
+
+.home-layout {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.between {
+  justify-content: space-between;
+}
+
+.big {
+  font-size: 38px;
+  font-weight: 800;
+}
+
+.medium {
+  font-size: 25px;
+  font-weight: 800;
+}
+
+.progress {
+  height: 8px;
+  border-radius: 10px;
+  background: #111722;
+  overflow: hidden;
+  margin: 12px 0;
+}
+
+.progress > div {
+  height: 100%;
+  border-radius: 10px;
+  transition: width .2s;
+}
+
+.primary {
+  background: #526dd0;
+  border-color: #7187de;
+}
+
+.danger {
+  color: #ff9393;
+}
+
+.student-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.student {
+  min-height: 67px;
+  padding: 7px 3px;
+  border-top: 3px solid var(--team);
+  background: #242c3b;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+}
+
+.student.present {
+  background: #174c3d;
+  border-color: var(--green);
+  color: #b1ffda;
+}
+
+.student-name {
+  font-weight: 700;
+  font-size: 14px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.student-state {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.student.present .student-state {
+  color: var(--green);
+}
+
+.team-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.team-card {
+  padding: 13px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--team);
+  border-radius: 9px;
+}
+
+.team-name {
+  font-weight: 800;
+  color: var(--team);
+}
+
+.team-score {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.filters {
+  display: flex;
+  gap: 5px;
+  margin-top: 14px;
+}
+
+.filters button {
+  flex: 1;
+  padding: 7px;
+}
+
+.filters button.active {
+  background: #435784;
+}
+
+.status {
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #293956;
+  color: #b5c5ff;
+  font-size: 13px;
+}
+
+.table-wrap {
+  overflow: auto;
+  max-height: 65dvh;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+}
+
+th, td {
+  padding: 10px 7px;
+  border-bottom: 1px solid var(--line);
+  text-align: center;
+}
+
+th {
+  background: var(--panel);
+  position: sticky;
+  top: 0;
+  color: var(--muted);
+  z-index: 1;
+}
+
+td input {
+  width: 65px;
+  text-align: center;
+}
+
+td input.name-input {
+  width: 100px;
+}
+
+.rank-row {
+  display: grid;
+  grid-template-columns: 55px 90px 1fr 100px;
+  align-items: center;
+  gap: 15px;
+  padding: 18px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.score-input {
+  width: 100%;
+  font-size: 25px;
+  margin-top: 10px;
+  text-align: center;
+}
+
+.full {
+  width: 100%;
+}
+
+#rotate {
+  display: none;
+}
+
+@media (max-height: 650px) and (orientation: landscape) {
+  main {
+    padding: 13px;
+  }
+
+  .sidebar {
+    width: 115px;
+    padding: 12px 8px;
+  }
+
+  .brand {
+    font-size: 21px;
+  }
+
+  .brand-sub {
+    margin-bottom: 10px;
+  }
+
+  .nav {
+    padding: 10px;
+  }
+
+  .panel {
+    padding: 12px;
+  }
+
+  .student {
+    min-height: 52px;
+  }
+
+  .header {
+    margin-bottom: 12px;
+  }
+
+  .big {
+    font-size: 29px;
+  }
+}
+
+@media (orientation: portrait) {
+  #app {
+    display: none;
+  }
+
+  #rotate {
+    display: flex;
+    min-height: 100dvh;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 18px;
+    text-align: center;
+    padding: 30px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div id="rotate">
+  <div style="font-size:64px">↻</div>
+  <h2>화면을 가로로 돌려주세요.</h2>
+  <p class="muted">3반게임은 가로 화면에 최적화되어 있습니다.</p>
+</div>
+
+<div id="app">
+
+  <aside class="sidebar">
+    <div>
+      <div class="brand">3반게임</div>
+      <div class="brand-sub">CLASS LEAGUE</div>
+    </div>
+
+    <button class="nav active" data-page="home">⌂　홈</button>
+    <button class="nav" data-page="teams">▦　팀 관리</button>
+    <button class="nav" data-page="games">◇　게임 관리</button>
+    <button class="nav" data-page="ranking">☆　종합 순위</button>
+    <button class="nav" data-page="settings">⚙　설정</button>
+
+    <div class="version">CLASS 3 · V 0.1</div>
+  </aside>
+
+  <main>
+
+    <!-- 홈 화면 -->
+    <section id="home" class="page active">
+
+      <div class="header">
+        <div>
+          <div class="eyebrow">DASHBOARD</div>
+          <h2>오늘의 현황</h2>
+        </div>
+        <input type="date" id="datePicker">
+      </div>
+
+      <div class="home-layout">
+
+        <div class="stack">
+
+          <div class="panel">
+            <div class="row between">
+              <h3>전체 출석 현황</h3>
+              <span id="attendanceRate" class="medium">0%</span>
+            </div>
+
+            <div class="row">
+              <span id="attendanceCount" class="big">0</span>
+              <span class="muted">/ 29명</span>
+            </div>
+
+            <div class="progress">
+              <div id="attendanceBar"
+                style="width:0%;background:var(--green)">
+              </div>
+            </div>
+
+            <div class="row between">
+              <small id="presentText">출석 0명</small>
+              <small id="absentText">미출석 29명</small>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="row between">
+              <h3>출석 체크</h3>
+              <div class="row">
+                <button onclick="markAll()">전체 출석</button>
+                <button onclick="clearAttendance()">초기화</button>
+              </div>
+            </div>
+
+            <small>한 번 터치하면 출석, 다시 터치하면 취소</small>
+
+            <div id="filters" class="filters"></div>
+            <div id="studentGrid" class="student-grid"></div>
+          </div>
+
+        </div>
+
+        <div class="stack">
+
+          <div class="panel">
+            <div class="row between">
+              <h3>게임 진행 현황</h3>
+              <span id="gameStatusBadge" class="status"></span>
+            </div>
+
+            <div class="stack">
+              <input id="todayGameName"
+                placeholder="오늘의 게임 이름">
+
+              <select id="todayGameStatus">
+                <option value="none">게임 없음</option>
+                <option value="planned">진행 예정</option>
+                <option value="playing">진행 중</option>
+                <option value="done">진행 완료</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>팀별 출석 및 점수</h3>
+            <div id="homeTeams" class="team-grid"></div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 팀 관리 -->
+    <section id="teams" class="page">
+
+      <div class="header">
+        <div>
+          <div class="eyebrow">TEAM MANAGEMENT</div>
+          <h2>팀 관리</h2>
+        </div>
+        <button class="primary" onclick="balanceTeams()">
+          균형 자동 편성
+        </button>
+      </div>
+
+      <div class="panel" style="margin-bottom:16px">
+        <h3>팀 구성 및 평균 능력치</h3>
+        <div id="teamSummary" class="team-grid"></div>
+      </div>
+
+      <div class="panel">
+        <div class="row between">
+          <h3>학생별 능력치 및 팀 설정</h3>
+          <small>입력 내용 자동 저장</small>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead id="studentHead"></thead>
+            <tbody id="studentTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 게임 관리 -->
+    <section id="games" class="page">
+
+      <div class="header">
+        <div>
+          <div class="eyebrow">GAME MANAGEMENT</div>
+          <h2>게임 결과 관리</h2>
+        </div>
+      </div>
+
+      <div class="home-layout">
+
+        <div class="panel stack">
+          <h3>새로운 게임 결과</h3>
+
+          <label class="muted">게임 이름</label>
+          <input id="resultName" placeholder="예: 만국기">
+
+          <label class="muted">진행 날짜</label>
+          <input type="date" id="resultDate">
+
+          <div id="scoreInputs" class="team-grid"></div>
+
+          <button class="primary full" onclick="saveGame()">
+            게임 결과 저장
+          </button>
+        </div>
+
+        <div class="panel">
+          <h3>게임 기록</h3>
+          <div id="gameHistory" class="stack"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 순위 -->
+    <section id="ranking" class="page">
+
+      <div class="header">
+        <div>
+          <div class="eyebrow">LEADERBOARD</div>
+          <h2>종합 순위</h2>
+        </div>
+        <small id="totalGames"></small>
+      </div>
+
+      <div class="panel">
+        <div id="rankingList"></div>
+      </div>
+
+    </section>
+
+    <!-- 설정 -->
+    <section id="settings" class="page">
+
+      <div class="header">
+        <div>
+          <div class="eyebrow">SETTINGS</div>
+          <h2>환경 설정</h2>
+        </div>
+      </div>
+
+      <div class="home-layout">
+
+        <div class="panel stack">
+          <h3>능력치 항목 설정</h3>
+          <div id="abilitySettings" class="stack"></div>
+          <button class="primary" onclick="saveAbilities()">
+            항목명 저장
+          </button>
+        </div>
+
+        <div class="panel stack">
+          <h3>데이터 관리</h3>
+
+          <p class="muted">
+            모든 데이터는 현재 기기의 브라우저에 저장됩니다.
+          </p>
+
+          <button onclick="exportData()">데이터 백업</button>
+
+          <button onclick="document.getElementById('importFile').click()">
+            백업 데이터 불러오기
+          </button>
+
+          <input type="file" id="importFile"
+            accept=".json,application/json" hidden>
+
+          <button class="danger" onclick="resetAll()">
+            전체 데이터 초기화
+          </button>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+const KEY = "class3-game-v1";
+
+const TEAMS = [
+  {name:"A팀", color:"#f47777"},
+  {name:"B팀", color:"#689bff"},
+  {name:"C팀", color:"#45d49b"},
+  {name:"D팀", color:"#e9bd65"}
+];
+
+const STATUS = {
+  none: "게임 없음",
+  planned: "진행 예정",
+  playing: "진행 중",
+  done: "진행 완료"
+};
+
+const $ = id => document.getElementById(id);
+
+function today() {
+  const d = new Date();
+  return [
+    d.getFullYear(),
+    String(d.getMonth()+1).padStart(2,"0"),
+    String(d.getDate()).padStart(2,"0")
+  ].join("-");
+}
+
+function initialData() {
+  return {
+    abilities: Array.from({length:6},(_,i)=>"능력 "+(i+1)),
+    students: Array.from({length:29},(_,i)=>({
+      id:i+1,
+      name:(i+1)+"번",
+      team:i<8?0:i<15?1:i<22?2:3,
+      stats:[0,0,0,0,0,0]
+    })),
+    days:{},
+    games:[]
+  };
+}
+
+function loadData() {
+  try {
+    const saved = localStorage.getItem(KEY);
+    return saved ? JSON.parse(saved) : initialData();
+  } catch {
+    return initialData();
+  }
+}
+
+let data = loadData();
+let selectedDate = today();
+let filter = -1;
+
+function save() {
+  try {
+    localStorage.setItem(KEY,JSON.stringify(data));
+  } catch {
+    alert("저장에 실패했습니다. 브라우저 저장 공간을 확인해주세요.");
+  }
+}
+
+function esc(value) {
+  return String(value).replace(/[&<>"']/g,c=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[c]);
+}
+
+function getDay() {
+  if(!data.days[selectedDate]) {
+    data.days[selectedDate] = {
+      present:[],
+      gameName:"",
+      status:"none"
+    };
+  }
+  return data.days[selectedDate];
+}
+
+function teamMembers(t) {
+  return data.students.filter(s=>s.team===t);
+}
+
+function totals() {
+  return TEAMS.map((_,i)=>
+    data.games.reduce((sum,g)=>sum+g.scores[i],0)
+  );
+}
+
+function percent(a,b) {
+  return b ? Math.round(a/b*100) : 0;
+}
+
+function showPage(name) {
+  document.querySelectorAll(".page").forEach(p=>{
+    p.classList.toggle("active",p.id===name);
+  });
+
+  document.querySelectorAll(".nav").forEach(b=>{
+    b.classList.toggle("active",b.dataset.page===name);
+  });
+
+  if(name==="home") renderHome();
+  if(name==="teams") renderTeams();
+  if(name==="games") renderGames();
+  if(name==="ranking") renderRanking();
+  if(name==="settings") renderSettings();
+
+  document.querySelector("main").scrollTop=0;
+}
+
+document.querySelectorAll(".nav").forEach(b=>{
+  b.addEventListener("click",()=>showPage(b.dataset.page));
+});
+
+function toggleAttendance(id) {
+  const day=getDay();
+
+  if(day.present.includes(id)) {
+    day.present=day.present.filter(n=>n!==id);
+  } else {
+    day.present.push(id);
+  }
+
+  save();
+  renderHome();
+}
+
+function markAll() {
+  getDay().present=data.students.map(s=>s.id);
+  save();
+  renderHome();
+}
+
+function clearAttendance() {
+  if(!confirm("선택한 날짜의 출석을 초기화할까요?")) return;
+  getDay().present=[];
+  save();
+  renderHome();
+}
+
+function setFilter(t) {
+  filter=t;
+  renderHome();
+}
+
+function renderHome() {
+  const day=getDay();
+  const count=data.students.filter(
+    s=>day.present.includes(s.id)
+  ).length;
+
+  const rate=percent(count,data.students.length);
+  const scores=totals();
+
+  $("datePicker").value=selectedDate;
+  $("attendanceCount").textContent=count;
+  $("attendanceRate").textContent=rate+"%";
+  $("attendanceBar").style.width=rate+"%";
+  $("presentText").textContent="출석 "+count+"명";
+  $("absentText").textContent="미출석 "+(29-count)+"명";
+
+  $("todayGameName").value=day.gameName;
+  $("todayGameStatus").value=day.status;
+  $("gameStatusBadge").textContent=STATUS[day.status];
+
+  $("filters").innerHTML=[
+    {name:"전체",id:-1},
+    ...TEAMS.map((t,i)=>({name:t.name,id:i}))
+  ].map(t=>`
+    <button
+      class="${filter===t.id?"active":""}"
+      onclick="setFilter(${t.id})">
+      ${t.name}
+    </button>
+  `).join("");
+
+  $("studentGrid").innerHTML=data.students
+    .filter(s=>filter===-1||s.team===filter)
+    .map(s=>{
+      const checked=day.present.includes(s.id);
+
+      return `
+        <button
+          class="student ${checked?"present":""}"
+          style="--team:${TEAMS[s.team].color}"
+          onclick="toggleAttendance(${s.id})"
+          aria-pressed="${checked}">
+          <span class="student-name">${esc(s.name)}</span>
+          <span class="student-state">
+            ${TEAMS[s.team].name} · ${checked?"출석":"미출석"}
+          </span>
+        </button>
+      `;
+    }).join("");
+
+  $("homeTeams").innerHTML=TEAMS.map((t,i)=>{
+    const members=teamMembers(i);
+    const n=members.filter(s=>day.present.includes(s.id)).length;
+    const p=percent(n,members.length);
+
+    return `
+      <div class="team-card" style="--team:${t.color}">
+        <div class="row between">
+          <span class="team-name">${t.name}</span>
+          <small>${n}/${members.length}명</small>
+        </div>
+
+        <div class="medium" style="margin-top:8px">${p}%</div>
+
+        <div class="progress">
+          <div style="width:${p}%;background:${t.color}"></div>
+        </div>
+
+        <div class="row between team-score">
+          <small>누적 점수</small>
+          <strong>${scores[i]} P</strong>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+$("datePicker").addEventListener("change",e=>{
+  if(!e.target.value) return;
+  selectedDate=e.target.value;
+  renderHome();
+});
+
+$("todayGameName").addEventListener("input",e=>{
+  getDay().gameName=e.target.value;
+  save();
+});
+
+$("todayGameStatus").addEventListener("change",e=>{
+  getDay().status=e.target.value;
+  save();
+  renderHome();
+});
+
+function updateStudent(id,key,value,index) {
+  const s=data.students.find(x=>x.id===id);
+  if(!s) return;
+
+  if(key==="name") {
+    s.name=value.trim()||id+"번";
+  }
+
+  if(key==="team") {
+    s.team=Number(value);
+  }
+
+  if(key==="stat") {
+    const n=Number(value);
+    s.stats[index]=Number.isFinite(n)?Math.max(0,n):0;
+  }
+
+  save();
+  renderTeamSummary();
+}
+
+function renderTeamSummary() {
+  $("teamSummary").innerHTML=TEAMS.map((t,i)=>{
+    const members=teamMembers(i);
+
+    const averages=data.abilities.map((_,k)=>
+      members.length
+      ? members.reduce((sum,s)=>sum+s.stats[k],0)/members.length
+      : 0
+    );
+
+    return `
+      <div class="team-card" style="--team:${t.color}">
+        <div class="row between">
+          <span class="team-name">${t.name}</span>
+          <small>${members.length}명</small>
+        </div>
+
+        <p style="margin:12px 0;font-size:13px">
+          ${members.map(s=>esc(s.name)).join(" · ")}
+        </p>
+
+        ${averages.map((v,k)=>`
+          <div class="row between" style="margin-top:6px">
+            <small>${esc(data.abilities[k])}</small>
+            <strong>${v.toFixed(1)}</strong>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  }).join("");
+}
+
+function renderTeams() {
+  renderTeamSummary();
+
+  $("studentHead").innerHTML=`
+    <tr>
+      <th>번호</th>
+      <th>이름</th>
+      ${data.abilities.map(a=>`<th>${esc(a)}</th>`).join("")}
+      <th>소속 팀</th>
+    </tr>
+  `;
+
+  $("studentTable").innerHTML=data.students.map(s=>`
+    <tr>
+      <td>${s.id}</td>
+
+      <td>
+        <input class="name-input"
+          value="${esc(s.name)}"
+          onchange="updateStudent(${s.id},'name',this.value)">
+      </td>
+
+      ${s.stats.map((v,k)=>`
+        <td>
+          <input type="number" min="0" step="any"
+            value="${v}"
+            onchange="updateStudent(${s.id},'stat',this.value,${k})">
+        </td>
+      `).join("")}
+
+      <td>
+        <select onchange="updateStudent(${s.id},'team',this.value)">
+          ${TEAMS.map((t,i)=>`
+            <option value="${i}" ${s.team===i?"selected":""}>
+              ${t.name}
+            </option>
+          `).join("")}
+        </select>
+      </td>
+    </tr>
+  `).join("");
+}
+
+function balanceTeams() {
+  if(data.students.every(s=>s.stats.every(v=>v===0))) {
+    alert("먼저 학생들의 능력치를 입력해주세요.");
+    return;
+  }
+
+  if(!confirm("현재 팀 구성을 새롭게 편성할까요? 기존 점수는 팀에 남습니다.")) {
+    return;
+  }
+
+  const students=data.students;
+  const sizes=[8,7,7,7];
+
+  // 능력치별 평균과 표준편차를 계산한다.
+  const means=Array.from({length:6},(_,k)=>
+    students.reduce((sum,s)=>sum+s.stats[k],0)/29
+  );
+
+  const sd=means.map((m,k)=>
+    Math.sqrt(
+      students.reduce((sum,s)=>
+        sum+(s.stats[k]-m)**2,0
+      )/29
+    )||1
+  );
+
+  // 서로 다른 능력치 척도를 표준화한다.
+  const normalized=students.map(s=>
+    s.stats.map((v,k)=>(v-means[k])/sd[k])
+  );
+
+  function cost(assign) {
+    const sums=Array.from({length:4},()=>Array(6).fill(0));
+
+    assign.forEach((t,i)=>{
+      normalized[i].forEach((v,k)=>{
+        sums[t][k]+=v;
+      });
+    });
+
+    let error=0;
+
+    for(let t=0;t<4;t++) {
+      for(let k=0;k<6;k++) {
+        error+=(sums[t][k]/sizes[t])**2;
+      }
+    }
+
+    return error;
+  }
+
+  const base=sizes.flatMap((n,t)=>Array(n).fill(t));
+  let best=null;
+  let bestCost=Infinity;
+
+  // 무작위 초기 편성과 팀원 교환을 반복한다.
+  for(let trial=0;trial<30;trial++) {
+    const a=[...base];
+
+    for(let i=a.length-1;i>0;i--) {
+      const j=Math.floor(Math.random()*(i+1));
+      [a[i],a[j]]=[a[j],a[i]];
+    }
+
+    let current=cost(a);
+
+    for(let step=0;step<600;step++) {
+      const i=Math.floor(Math.random()*29);
+      const j=Math.floor(Math.random()*29);
+
+      if(a[i]===a[j]) continue;
+
+      [a[i],a[j]]=[a[j],a[i]];
+      const next=cost(a);
+
+      if(next<current) {
+        current=next;
+      } else {
+        [a[i],a[j]]=[a[j],a[i]];
+      }
+    }
+
+    if(current<bestCost) {
+      bestCost=current;
+      best=[...a];
+    }
+  }
+
+  students.forEach((s,i)=>s.team=best[i]);
+
+  save();
+  renderTeams();
+  alert("균형 팀 편성이 완료되었습니다.");
+}
+
+function renderGames() {
+  if(!$("resultDate").value) {
+    $("resultDate").value=selectedDate;
+  }
+
+  if(!$("resultName").value) {
+    $("resultName").value=getDay().gameName;
+  }
+
+  if(!$("scoreInputs").children.length) {
+    $("scoreInputs").innerHTML=TEAMS.map((t,i)=>`
+      <div class="team-card" style="--team:${t.color}">
+        <div class="team-name">${t.name}</div>
+        <input id="score${i}" class="score-input"
+          type="number" step="any" value="0">
+      </div>
+    `).join("");
+  }
+
+  $("gameHistory").innerHTML=data.games.length
+    ? [...data.games].reverse().map(g=>`
+      <div class="team-card" style="--team:#819bff">
+        <div class="row between">
+          <strong>${esc(g.name)}</strong>
+          <button class="danger"
+            onclick="deleteGame(${g.id})">삭제</button>
+        </div>
+
+        <small>${esc(g.date)}</small>
+
+        <div class="row" style="margin-top:10px">
+          ${g.scores.map((s,i)=>`
+            <span style="color:${TEAMS[i].color}">
+              ${TEAMS[i].name} ${s}점
+            </span>
+          `).join("")}
+        </div>
+      </div>
+    `).join("")
+    : '<p class="muted">아직 등록된 게임이 없습니다.</p>';
+}
+
+function saveGame() {
+  const name=$("resultName").value.trim();
+  const date=$("resultDate").value;
+  const values=TEAMS.map((_,i)=>$("score"+i).value);
+
+  if(!name||!date) {
+    alert("게임 이름과 날짜를 입력해주세요.");
+    return;
+  }
+
+  if(values.some(v=>v.trim()===""||!Number.isFinite(Number(v)))) {
+    alert("모든 팀의 점수를 정확하게 입력해주세요.");
+    return;
+  }
+
+  if(!confirm("게임 결과를 누적 점수에 반영할까요?")) return;
+
+  data.games.push({
+    id:Date.now(),
+    name,
+    date,
+    scores:values.map(Number)
+  });
+
+  if(!data.days[date]) {
+    data.days[date]={present:[],gameName:name,status:"done"};
+  } else {
+    data.days[date].gameName=name;
+    data.days[date].status="done";
+  }
+
+  save();
+
+  $("resultName").value="";
+  TEAMS.forEach((_,i)=>$("score"+i).value=0);
+
+  renderGames();
+  alert("게임 결과가 저장되었습니다.");
+}
+
+function deleteGame(id) {
+  if(!confirm("이 게임 기록과 해당 누적 점수를 삭제할까요?")) return;
+
+  data.games=data.games.filter(g=>g.id!==id);
+
+  save();
+  renderGames();
+}
+
+function renderRanking() {
+  const scores=totals();
+  const max=Math.max(1,...scores);
+
+  $("totalGames").textContent="총 "+data.games.length+"개 게임";
+
+  const ranked=TEAMS.map((t,i)=>({
+    ...t,
+    score:scores[i]
+  })).sort((a,b)=>b.score-a.score);
+
+  $("rankingList").innerHTML=ranked.map(t=>`
+    <div class="rank-row">
+      <span class="medium">
+        ${1+scores.filter(s=>s>t.score).length}
+      </span>
+
+      <strong style="color:${t.color}">${t.name}</strong>
+
+      <div class="progress" style="height:18px">
+        <div style="
+          width:${Math.max(0,t.score/max*100)}%;
+          background:${t.color}">
+        </div>
+      </div>
+
+      <strong class="medium" style="text-align:right">
+        ${t.score} P
+      </strong>
+    </div>
+  `).join("");
+}
+
+function renderSettings() {
+  $("abilitySettings").innerHTML=data.abilities.map((a,i)=>`
+    <div class="row">
+      <small>항목 ${i+1}</small>
+      <input style="flex:1" id="ability${i}" value="${esc(a)}">
+    </div>
+  `).join("");
+}
+
+function saveAbilities() {
+  data.abilities=Array.from({length:6},(_,i)=>
+    $("ability"+i).value.trim()||"능력 "+(i+1)
+  );
+
+  save();
+  alert("능력치 항목명이 저장되었습니다.");
+}
+
+function exportData() {
+  const blob=new Blob(
+    [JSON.stringify(data,null,2)],
+    {type:"application/json"}
+  );
+
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+
+  a.href=url;
+  a.download="class3-backup-"+today()+".json";
+  a.click();
+
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function validBackup(d) {
+  return d &&
+    Array.isArray(d.abilities) &&
+    d.abilities.length===6 &&
+    d.abilities.every(a=>typeof a==="string") &&
+    Array.isArray(d.students) &&
+    d.students.length===29 &&
+    new Set(d.students.map(s=>s.id)).size===29 &&
+    d.students.every(s=>
+      Number.isInteger(s.id) &&
+      s.id>=1 && s.id<=29 &&
+      typeof s.name==="string" &&
+      Number.isInteger(s.team) &&
+      s.team>=0 && s.team<=3 &&
+      Array.isArray(s.stats) &&
+      s.stats.length===6 &&
+      s.stats.every(v=>Number.isFinite(v)&&v>=0)
+    ) &&
+    d.days && typeof d.days==="object" &&
+    !Array.isArray(d.days) &&
+    Object.values(d.days).every(day=>
+      day &&
+      Array.isArray(day.present) &&
+      day.present.every(n=>Number.isInteger(n)&&n>=1&&n<=29) &&
+      typeof day.gameName==="string" &&
+      Object.hasOwn(STATUS,day.status)
+    ) &&
+    Array.isArray(d.games) &&
+    d.games.every(g=>
+      Number.isFinite(g.id) &&
+      typeof g.name==="string" &&
+      typeof g.date==="string" &&
+      Array.isArray(g.scores) &&
+      g.scores.length===4 &&
+      g.scores.every(Number.isFinite)
+    );
+}
+
+$("importFile").addEventListener("change",async e=>{
+  const file=e.target.files[0];
+  if(!file) return;
+
+  try {
+    const imported=JSON.parse(await file.text());
+
+    if(!validBackup(imported)) {
+      throw new Error("Invalid backup");
+    }
+
+    if(!confirm("현재 데이터를 백업 파일의 내용으로 교체할까요?")) return;
+
+    data=imported;
+    save();
+    renderSettings();
+    alert("데이터 복원이 완료되었습니다.");
+
+  } catch {
+    alert("올바른 백업 파일이 아닙니다.");
+  } finally {
+    e.target.value="";
+  }
+});
+
+function resetAll() {
+  if(!confirm("모든 출석, 학생 정보, 게임 점수를 삭제할까요?")) return;
+  if(!confirm("삭제한 데이터는 백업 파일 없이는 복구할 수 없습니다.")) return;
+
+  data=initialData();
+  selectedDate=today();
+  filter=-1;
+
+  save();
+  showPage("home");
+}
+
+renderHome();
+</script>
+
+</body>
+</html>
