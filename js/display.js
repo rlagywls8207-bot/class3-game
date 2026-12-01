@@ -611,11 +611,45 @@ function renderTeamAttendance() {
 // 09. 출석 상태 선택
 // ========================================
 
+function canDisplayAttendance() {
+
+    const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Seoul',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23'
+    }).formatToParts(new Date());
+
+    const hour = Number(
+        parts.find(p => p.type === 'hour').value
+    );
+
+    const minute = Number(
+        parts.find(p => p.type === 'minute').value
+    );
+
+    const total = hour * 60 + minute;
+
+    return total >= 360 && total < 501;
+
+}
+
 function openAttendance(studentId) {
 
     const student = getStudent(studentId);
 
     if (!student) return;
+
+    if (!isAdmin() && !canDisplayAttendance()) {
+
+        toast(
+            '전자칠판 출석 가능 시간은 ' +
+            '06:00~08:21입니다.'
+        );
+
+        return;
+
+    }
 
     state.selectedStudent = student;
 
@@ -631,12 +665,10 @@ function openAttendance(studentId) {
         `현재 상태: ${ATTENDANCE_LABELS[current]}`
     );
 
-    $('absentButton').hidden = !isAdmin();
-
     const allowed = {
-        unchecked: ['present', 'late'],
-        present: ['early'],
-        late: ['late_early'],
+        unchecked: ['present'],
+        present: ['unchecked'],
+        late: [],
         early: [],
         late_early: [],
         absent: []
@@ -645,11 +677,13 @@ function openAttendance(studentId) {
     document.querySelectorAll('[data-attendance]')
         .forEach(button => {
 
-            button.disabled = !isAdmin() &&
+            const status = button.dataset.attendance;
 
-                !allowed[current]?.includes(
-                    button.dataset.attendance
-                );
+            button.hidden = !isAdmin() &&
+                !['present', 'unchecked'].includes(status);
+
+            button.disabled = !isAdmin() &&
+                !allowed[current]?.includes(status);
 
         });
 
@@ -672,10 +706,21 @@ async function saveAttendance(status) {
 
     const current = attendanceStatus(student.id);
 
+    if (!isAdmin() && !canDisplayAttendance()) {
+
+        dialogError(
+            'attendanceDialogError',
+            '전자칠판 출석 가능 시간이 아닙니다.'
+        );
+
+        return;
+
+    }
+
     const allowed = {
-        unchecked: ['present', 'late'],
-        present: ['early'],
-        late: ['late_early'],
+        unchecked: ['present'],
+        present: ['unchecked'],
+        late: [],
         early: [],
         late_early: [],
         absent: []
@@ -695,10 +740,14 @@ async function saveAttendance(status) {
 
     }
 
-    if (!confirm(
-        `${student.name} 학생을 ` +
-        `${ATTENDANCE_LABELS[status]} 처리할까요?`
-    )) return;
+    const message = status === 'unchecked'
+
+        ? `${student.name} 학생의 출석 기록을 취소할까요?`
+
+        : `${student.name} 학생을 ` +
+          `${ATTENDANCE_LABELS[status]} 처리할까요?`;
+
+    if (!confirm(message)) return;
 
     const buttons = document.querySelectorAll(
         '[data-attendance]'
@@ -722,29 +771,42 @@ async function saveAttendance(status) {
         closeDialog('attendanceDialog');
 
         toast(
-            `${student.name} · ` +
-            `${ATTENDANCE_LABELS[status]} 처리 완료`
+
+            status === 'unchecked'
+
+                ? `${student.name} · 출석 취소 완료`
+
+                : `${student.name} · ` +
+                  `${ATTENDANCE_LABELS[status]} 처리 완료`
+
         );
 
         await refresh();
 
     } catch (error) {
 
+        buttons.forEach(button => {
+
+            button.disabled = !isAdmin() && (
+
+                !canDisplayAttendance() ||
+
+                !allowed[current]?.includes(
+                    button.dataset.attendance
+                )
+
+            );
+
+        });
+
         dialogError(
             'attendanceDialogError',
             error.message ?? '출석 처리에 실패했습니다.'
         );
 
-    } finally {
-
-        if (!$('attendanceDialog').hidden) {
-            openAttendance(student.id);
-        }
-
     }
 
 }
-
 
 // ========================================
 // 11. 오늘의 게임 목록
