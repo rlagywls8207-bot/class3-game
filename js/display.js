@@ -4024,3 +4024,66 @@ function updateAttendanceTime() {
 }
 
 setInterval(updateAttendanceTime, 200);
+
+/* 08:21 이후 지각 처리 허용 */
+
+function refreshAttendanceButtons() {
+
+    const dialog = $('attendanceDialog');
+
+    if (!dialog || dialog.hidden) return;
+    if (!state.selectedStudent) return;
+    if (isAdmin()) return;
+
+    const time = new Intl.DateTimeFormat(
+        'en-GB',
+        {
+            timeZone: 'Asia/Seoul',
+            hour: '2-digit',
+            minute: '2-digit',
+            hourCycle: 'h23'
+        }
+    ).format(new Date());
+
+    const current = attendanceStatus(
+        state.selectedStudent.id
+    );
+
+    const allowed = [];
+
+    if (time >= '06:00' && time < '08:21') {
+
+        if (current === 'unchecked') {
+            allowed.push('present');
+        }
+
+        if (current === 'present') {
+            allowed.push('unchecked');
+        }
+
+    }
+
+    if (time >= '08:21') {
+
+        if (current === 'unchecked') {
+            allowed.push('late');
+        }
+
+        if (current === 'late') {
+            allowed.push('unchecked');
+        }
+
+    }
+
+    document.querySelectorAll('[data-attendance]')
+        .forEach(button => {
+
+            button.disabled = !allowed.includes(
+                button.dataset.attendance
+            );
+
+        });
+
+}
+
+setInterval(refreshAttendanceButtons, 300);
