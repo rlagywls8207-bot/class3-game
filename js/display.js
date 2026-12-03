@@ -3967,3 +3967,60 @@ setInterval(updateDisplayPollTimers, 250);
     setInterval(updateFlagGameLink, 2000);
 
 })();
+
+/* 08:21 이후 지각 처리 */
+
+function updateAttendanceTime() {
+
+    if (!state.profile) return;
+    if (isAdmin()) return;
+
+    const dialog = $('attendanceDialog');
+
+    if (!dialog || dialog.hidden) return;
+    if (!state.selectedStudent) return;
+
+    const time = new Intl.DateTimeFormat(
+        'en-GB',
+        {
+            timeZone: 'Asia/Seoul',
+            hour: '2-digit',
+            minute: '2-digit',
+            hourCycle: 'h23'
+        }
+    ).format(new Date());
+
+    const current = attendanceStatus(
+        state.selectedStudent.id
+    );
+
+    const presentButton = document.querySelector(
+        '[data-attendance="present"]'
+    );
+
+    const lateButton = document.querySelector(
+        '[data-attendance="late"]'
+    );
+
+    if (presentButton) {
+
+        presentButton.disabled = !(
+            current === 'unchecked' &&
+            time >= '06:00' &&
+            time < '08:21'
+        );
+
+    }
+
+    if (lateButton) {
+
+        lateButton.disabled = !(
+            current === 'unchecked' &&
+            time >= '08:21'
+        );
+
+    }
+
+}
+
+setInterval(updateAttendanceTime, 200);
