@@ -606,12 +606,13 @@ function renderTeamAttendance() {
 
 }
 
-
 // ========================================
 // 09. 출석 상태 선택
 // ========================================
 
-function canDisplayAttendance() {
+let attendanceSaving = false;
+
+function attendanceMinutes() {
 
     const parts = new Intl.DateTimeFormat('en-GB', {
         timeZone: 'Asia/Seoul',
@@ -628,13 +629,92 @@ function canDisplayAttendance() {
         parts.find(p => p.type === 'minute').value
     );
 
-    const total = hour * 60 + minute;
+    return hour * 60 + minute;
 
-    return total >= 360 && total < 501;
+}
+
+function canDisplayAttendance() {
+
+    return attendanceMinutes() >= 360;
+
+}
+
+function allowedAttendance(current) {
+
+    const time = attendanceMinutes();
+
+    if (time < 360) return [];
+
+    if (time < 501) {
+
+        if (current === 'unchecked') {
+            return ['present'];
+        }
+
+        if (current === 'present') {
+            return ['unchecked'];
+        }
+
+    } else {
+
+        if (current === 'unchecked') {
+            return ['late'];
+        }
+
+        if (current === 'late') {
+            return ['unchecked'];
+        }
+
+    }
+
+    return [];
+
+}
+
+function refreshAttendanceButtons() {
+
+    if (!state.profile) return;
+
+    const dialog = $('attendanceDialog');
+
+    if (!dialog || dialog.hidden) return;
+    if (!state.selectedStudent) return;
+
+    const current = attendanceStatus(
+        state.selectedStudent.id
+    );
+
+    const allowed = allowedAttendance(current);
+
+    setText(
+        'attendanceDialogCurrent',
+        `현재 상태: ${ATTENDANCE_LABELS[current]}`
+    );
+
+    dialog.querySelectorAll('[data-attendance]')
+        .forEach(button => {
+
+            const status = button.dataset.attendance;
+
+            button.hidden = !isAdmin() &&
+                ![
+                    'present',
+                    'late',
+                    'unchecked'
+                ].includes(status);
+
+            button.disabled = attendanceSaving || (
+                !isAdmin() &&
+                !allowed.includes(status)
+            );
+
+        });
 
 }
 
 function openAttendance(studentId) {
+
+    if (attendanceSaving) return;
 
     const student = getStudent(studentId);
 
@@ -642,10 +722,7 @@ function openAttendance(studentId) {
 
     if (!isAdmin() && !canDisplayAttendance()) {
 
-        toast(
-            '전자칠판 출석 가능 시간은 ' +
-            '06:00~08:21입니다.'
-        );
+        toast('오전 6시부터 출석 처리가 가능합니다.');
 
         return;
 
@@ -653,43 +730,16 @@ function openAttendance(studentId) {
 
     state.selectedStudent = student;
 
-    const current = attendanceStatus(student.id);
-
     setText(
         'attendanceDialogName',
         `${studentNumber(student.id)} ${student.name}`
     );
 
-    setText(
-        'attendanceDialogCurrent',
-        `현재 상태: ${ATTENDANCE_LABELS[current]}`
-    );
-
-    const allowed = {
-        unchecked: ['present'],
-        present: ['unchecked'],
-        late: [],
-        early: [],
-        late_early: [],
-        absent: []
-    };
-
-    document.querySelectorAll('[data-attendance]')
-        .forEach(button => {
-
-            const status = button.dataset.attendance;
-
-            button.hidden = !isAdmin() &&
-                !['present', 'unchecked'].includes(status);
-
-            button.disabled = !isAdmin() &&
-                !allowed[current]?.includes(status);
-
-        });
-
     dialogError('attendanceDialogError');
 
     openDialog('attendanceDialog');
+
+    refreshAttendanceButtons();
 
 }
 
@@ -700,41 +750,25 @@ function openAttendance(studentId) {
 
 async function saveAttendance(status) {
 
+    if (attendanceSaving) return;
+
     const student = state.selectedStudent;
 
     if (!student) return;
 
     const current = attendanceStatus(student.id);
 
-    if (!isAdmin() && !canDisplayAttendance()) {
-
-        dialogError(
-            'attendanceDialogError',
-            '전자칠판 출석 가능 시간이 아닙니다.'
-        );
-
-        return;
-
-    }
-
-    const allowed = {
-        unchecked: ['present'],
-        present: ['unchecked'],
-        late: [],
-        early: [],
-        late_early: [],
-        absent: []
-    };
-
     if (
         !isAdmin() &&
-        !allowed[current]?.includes(status)
+        !allowedAttendance(current).includes(status)
     ) {
 
         dialogError(
             'attendanceDialogError',
-            '이 상태는 관리자만 변경할 수 있습니다.'
+            '현재 시간 또는 출석 상태에서는 처리할 수 없습니다.'
         );
+
+        refreshAttendanceButtons();
 
         return;
 
@@ -749,11 +783,9 @@ async function saveAttendance(status) {
 
     if (!confirm(message)) return;
 
-    const buttons = document.querySelectorAll(
-        '[data-attendance]'
-    );
+    attendanceSaving = true;
 
-    buttons.forEach(b => b.disabled = true);
+    refreshAttendanceButtons();
 
     try {
 
@@ -785,28 +817,22 @@ async function saveAttendance(status) {
 
     } catch (error) {
 
-        buttons.forEach(button => {
-
-            button.disabled = !isAdmin() && (
-
-                !canDisplayAttendance() ||
-
-                !allowed[current]?.includes(
-                    button.dataset.attendance
-                )
-
-            );
-
-        });
-
         dialogError(
             'attendanceDialogError',
             error.message ?? '출석 처리에 실패했습니다.'
         );
 
+    } finally {
+
+        attendanceSaving = false;
+
+        refreshAttendanceButtons();
+
     }
 
 }
+
+setInterval(refreshAttendanceButtons, 500);
 
 // ========================================
 // 11. 오늘의 게임 목록
@@ -3967,123 +3993,3 @@ setInterval(updateDisplayPollTimers, 250);
     setInterval(updateFlagGameLink, 2000);
 
 })();
-
-/* 08:21 이후 지각 처리 */
-
-function updateAttendanceTime() {
-
-    if (!state.profile) return;
-    if (isAdmin()) return;
-
-    const dialog = $('attendanceDialog');
-
-    if (!dialog || dialog.hidden) return;
-    if (!state.selectedStudent) return;
-
-    const time = new Intl.DateTimeFormat(
-        'en-GB',
-        {
-            timeZone: 'Asia/Seoul',
-            hour: '2-digit',
-            minute: '2-digit',
-            hourCycle: 'h23'
-        }
-    ).format(new Date());
-
-    const current = attendanceStatus(
-        state.selectedStudent.id
-    );
-
-    const presentButton = document.querySelector(
-        '[data-attendance="present"]'
-    );
-
-    const lateButton = document.querySelector(
-        '[data-attendance="late"]'
-    );
-
-    if (presentButton) {
-
-        presentButton.disabled = !(
-            current === 'unchecked' &&
-            time >= '06:00' &&
-            time < '08:21'
-        );
-
-    }
-
-    if (lateButton) {
-
-        lateButton.disabled = !(
-            current === 'unchecked' &&
-            time >= '08:21'
-        );
-
-    }
-
-}
-
-setInterval(updateAttendanceTime, 200);
-
-/* 08:21 이후 지각 처리 허용 */
-
-function refreshAttendanceButtons() {
-
-    const dialog = $('attendanceDialog');
-
-    if (!dialog || dialog.hidden) return;
-    if (!state.selectedStudent) return;
-    if (isAdmin()) return;
-
-    const time = new Intl.DateTimeFormat(
-        'en-GB',
-        {
-            timeZone: 'Asia/Seoul',
-            hour: '2-digit',
-            minute: '2-digit',
-            hourCycle: 'h23'
-        }
-    ).format(new Date());
-
-    const current = attendanceStatus(
-        state.selectedStudent.id
-    );
-
-    const allowed = [];
-
-    if (time >= '06:00' && time < '08:21') {
-
-        if (current === 'unchecked') {
-            allowed.push('present');
-        }
-
-        if (current === 'present') {
-            allowed.push('unchecked');
-        }
-
-    }
-
-    if (time >= '08:21') {
-
-        if (current === 'unchecked') {
-            allowed.push('late');
-        }
-
-        if (current === 'late') {
-            allowed.push('unchecked');
-        }
-
-    }
-
-    document.querySelectorAll('[data-attendance]')
-        .forEach(button => {
-
-            button.disabled = !allowed.includes(
-                button.dataset.attendance
-            );
-
-        });
-
-}
-
-setInterval(refreshAttendanceButtons, 300);
