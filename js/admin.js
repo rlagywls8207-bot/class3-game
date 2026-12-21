@@ -6349,3 +6349,683 @@ setInterval(installAuditLogButton, 1000);
     });
 
 })();
+
+// ========================================
+// 3팀 자유 편성 시스템
+// ========================================
+
+(() => {
+
+    const originalRenderTeams = renderTeams;
+
+    let draft = null;
+
+    let editing = false;
+
+    const teamIds = [1, 2, 3];
+
+    const panel = document.createElement('div');
+
+    panel.id = 'threeTeamEditor';
+
+    panel.style.cssText = `
+        background:#1b2230;
+        border:1px solid #343e50;
+        border-radius:14px;
+        padding:16px;
+        margin-bottom:16px;
+    `;
+
+    const originalGrid = $('teamAdminGrid');
+
+    if (!originalGrid) return;
+
+    originalGrid.before(panel);
+
+
+    // 현재 팀 정보 불러오기
+
+    function resetDraft() {
+
+        draft = Object.fromEntries(
+
+            state.students.map(student => [
+
+                student.id,
+
+                teamIds.includes(Number(student.team_id))
+
+                    ? Number(student.team_id)
+
+                    : ''
+
+            ])
+
+        );
+
+    }
+
+
+    // 팀별 인원 계산
+
+    function getCounts() {
+
+        return teamIds.map(teamId =>
+
+            state.students.filter(student =>
+
+                Number(draft?.[student.id]) === teamId
+
+            ).length
+
+        );
+
+    }
+
+
+    // 편성 가능 여부 확인
+
+    function validAssignment() {
+
+        const counts = getCounts();
+
+        return state.students.length === 28
+
+            && counts.every(count =>
+
+                count >= 8 && count <= 10
+
+            )
+
+            && counts.reduce((a, b) => a + b, 0) === 28;
+
+    }
+
+
+    // 학생 명단 및 팀 선택 화면
+
+    function renderEditor() {
+
+        const locked = !!state.settings?.teams_locked;
+
+        if (!draft || locked) {
+
+            resetDraft();
+
+        }
+
+        panel.innerHTML = `
+
+            <h3 style="margin:0 0 16px">
+
+                3팀 자유 편성
+
+            </h3>
+
+            <div
+                id="threeTeamCounts"
+                style="
+                    display:grid;
+                    grid-template-columns:repeat(3,1fr);
+                    gap:8px;
+                    margin-bottom:16px;
+                ">
+            </div>
+
+            <div
+                style="
+                    display:flex;
+                    flex-direction:column;
+                    gap:6px;
+                    max-height:55vh;
+                    overflow:auto;
+                ">
+
+                ${state.students.map(student => `
+
+                    <div style="
+                        display:flex;
+                        align-items:center;
+                        justify-content:space-between;
+                        gap:12px;
+                        padding:10px;
+                        background:#252e3e;
+                        border-radius:8px;
+                    ">
+
+                        <strong>
+
+                            ${String(student.id).padStart(2, '0')}
+
+                            ${esc(student.name)}
+
+                        </strong>
+
+                        <select
+                            data-three-team-student="${student.id}"
+                            style="width:120px"
+                            ${locked ? 'disabled' : ''}>
+
+                            <option value="">
+                                미배정
+                            </option>
+
+                            ${teamIds.map(teamId => `
+
+                                <option
+
+                                    value="${teamId}"
+
+                                    ${Number(draft[student.id]) === teamId
+                                        ? 'selected'
+                                        : ''}>
+
+                                    ${teamId}팀
+
+                                </option>
+
+                            `).join('')}
+
+                        </select>
+
+                    </div>
+
+                `).join('')}
+
+            </div>
+
+            <p
+                id="threeTeamStatus"
+                style="margin:14px 0">
+
+            </p>
+
+            ${locked ? `
+
+                <p style="color:#45d49b">
+
+                    팀 편성이 확정되었습니다.
+
+                </p>
+
+            ` : `
+
+                <div style="
+                    display:flex;
+                    flex-wrap:wrap;
+                    gap:8px;
+                ">
+
+                    <button id="threeTeamAuto">
+
+                        자동 균형 편성
+
+                    </button>
+
+                    <button id="threeTeamReset">
+
+                        변경 취소
+
+                    </button>
+
+                    <button
+                        id="threeTeamSave"
+                        class="primary">
+
+                        팀 편성 확정
+
+                    </button>
+
+                </div>
+
+            `}
+
+        `;
+
+        updateCounts();
+
+    }
+
+
+    // 팀별 인원 실시간 표시
+
+    function updateCounts() {
+
+        const counts = getCounts();
+
+        const target = $('threeTeamCounts');
+
+        if (!target) return;
+
+        target.innerHTML = teamIds.map((teamId, index) => {
+
+            const count = counts[index];
+
+            const valid = count >= 8 && count <= 10;
+
+            return `
+
+                <div style="
+                    padding:14px 6px;
+                    text-align:center;
+                    background:#252e3e;
+                    border-radius:10px;
+                    border-top:3px solid ${
+                        TEAM_COLORS[teamId]
+                    };
+                ">
+
+                    <strong>${teamId}팀</strong>
+
+                    <div style="
+                        font-size:24px;
+                        font-weight:800;
+                        margin:8px 0;
+                        color:${valid ? '#45d49b' : '#ff9393'};
+                    ">
+
+                        ${count}명
+
+                    </div>
+
+                    <small>8~10명</small>
+
+                </div>
+
+            `;
+
+        }).join('');
+
+        const assigned = counts.reduce(
+
+            (sum, count) => sum + count,
+
+            0
+
+        );
+
+        const status = $('threeTeamStatus');
+
+        if (status) {
+
+            status.textContent =
+
+                '배정 ' + assigned + ' / 28명 · ' +
+
+                (validAssignment()
+
+                    ? '편성 확정 가능'
+
+                    : '팀별 인원을 8~10명으로 맞춰주세요.');
+
+            status.style.color = validAssignment()
+
+                ? '#45d49b'
+
+                : '#ff9393';
+
+        }
+
+        const saveButton = $('threeTeamSave');
+
+        if (saveButton) {
+
+            saveButton.disabled =
+
+                editing || !validAssignment();
+
+        }
+
+    }
+
+
+    // 학생별 소속 팀 직접 변경
+
+    panel.addEventListener('change', event => {
+
+        const id = event.target.dataset.threeTeamStudent;
+
+        if (!id || editing) return;
+
+        if (state.settings?.teams_locked) return;
+
+        draft[id] = event.target.value
+
+            ? Number(event.target.value)
+
+            : '';
+
+        updateCounts();
+
+    });
+
+
+    // 3팀 자동 균형 편성
+
+    async function autoBalance() {
+
+        const data = await loadTeamData();
+
+        if (data.locked) {
+
+            throw new Error(
+                '이미 확정된 팀입니다.'
+            );
+
+        }
+
+        const students = data.students;
+
+        if (students.length !== 28) {
+
+            throw new Error(
+                '학생 수를 확인해주세요.'
+            );
+
+        }
+
+        const normalized = Array.from(
+
+            { length: 6 },
+
+            (_, k) => {
+
+                const valid = students
+
+                    .map(s => Number(s.stats[k]))
+
+                    .filter(v => v >= 1 && v <= 10);
+
+                const mean = valid.length
+
+                    ? valid.reduce((a,b) => a+b, 0)
+                      / valid.length
+
+                    : 5.5;
+
+                const sd = valid.length
+
+                    ? Math.sqrt(
+
+                        valid.reduce(
+
+                            (sum, v) =>
+                                sum + (v - mean) ** 2,
+
+                            0
+
+                        ) / valid.length
+
+                    ) || 1
+
+                    : 1;
+
+                return students.map(s => {
+
+                    const v = Number(s.stats[k]);
+
+                    return v >= 1 && v <= 10
+
+                        ? (v - mean) / sd
+
+                        : 0;
+
+                });
+
+            }
+
+        );
+
+        const base = [
+
+            ...Array(10).fill(1),
+
+            ...Array(9).fill(2),
+
+            ...Array(9).fill(3)
+
+        ];
+
+        const sizes = {
+            1: 10,
+            2: 9,
+            3: 9
+        };
+
+        function cost(assignments) {
+
+            const sums = [
+
+                null,
+
+                Array(6).fill(0),
+
+                Array(6).fill(0),
+
+                Array(6).fill(0)
+
+            ];
+
+            assignments.forEach((team, index) => {
+
+                for (let k = 0; k < 6; k++) {
+
+                    sums[team][k] += normalized[k][index];
+
+                }
+
+            });
+
+            let error = 0;
+
+            for (const team of teamIds) {
+
+                for (let k = 0; k < 6; k++) {
+
+                    error +=
+
+                        (sums[team][k] / sizes[team]) ** 2;
+
+                }
+
+            }
+
+            return error;
+
+        }
+
+        let best = null;
+
+        let bestCost = Infinity;
+
+        for (let trial = 0; trial < 25; trial++) {
+
+            const a = [...base];
+
+            for (let i = a.length - 1; i > 0; i--) {
+
+                const j = Math.floor(
+                    Math.random() * (i + 1)
+                );
+
+                [a[i], a[j]] = [a[j], a[i]];
+
+            }
+
+            let current = cost(a);
+
+            for (let step = 0; step < 500; step++) {
+
+                const i = Math.floor(Math.random() * 28);
+
+                const j = Math.floor(Math.random() * 28);
+
+                if (a[i] === a[j]) continue;
+
+                [a[i], a[j]] = [a[j], a[i]];
+
+                const next = cost(a);
+
+                if (next < current) {
+
+                    current = next;
+
+                } else {
+
+                    [a[i], a[j]] = [a[j], a[i]];
+
+                }
+
+            }
+
+            if (current < bestCost) {
+
+                bestCost = current;
+
+                best = [...a];
+
+            }
+
+        }
+
+        draft = Object.fromEntries(
+
+            students.map((student, index) => [
+
+                student.id,
+
+                best[index]
+
+            ])
+
+        );
+
+        renderEditor();
+
+        toast('3팀 자동 균형 편성 완료');
+
+    }
+
+
+    // 버튼 처리
+
+    panel.addEventListener('click', async event => {
+
+        const button = event.target.closest('button');
+
+        if (!button || editing || button.disabled) return;
+
+        if (state.settings?.teams_locked) return;
+
+        if (button.id === 'threeTeamReset') {
+
+            resetDraft();
+
+            renderEditor();
+
+            return;
+
+        }
+
+        if (button.id === 'threeTeamAuto') {
+
+            editing = true;
+
+            button.disabled = true;
+
+            try {
+
+                await autoBalance();
+
+            } catch (error) {
+
+                showError(error.message);
+
+            } finally {
+
+                editing = false;
+
+                renderEditor();
+
+            }
+
+            return;
+
+        }
+
+        if (button.id !== 'threeTeamSave') return;
+
+        if (!validAssignment()) {
+
+            showError(
+                '모든 학생을 배정하고 팀별 8~10명을 맞춰주세요.'
+            );
+
+            return;
+
+        }
+
+        if (!confirm('현재 팀 편성을 확정할까요?')) return;
+
+        editing = true;
+
+        updateCounts();
+
+        try {
+
+            const { error } = await supabase.rpc(
+
+                'confirm_teams',
+
+                {
+
+                    p_assignments: draft
+
+                }
+
+            );
+
+            if (error) throw error;
+
+            state.proposedTeams = null;
+
+            state.swapTarget = null;
+
+            draft = null;
+
+            await refresh();
+
+            toast('팀 편성이 확정되었습니다.');
+
+        } catch (error) {
+
+            showError(error.message);
+
+        } finally {
+
+            editing = false;
+
+            renderEditor();
+
+        }
+
+    });
+
+
+    // 기존 4팀 편성 화면 숨김
+
+    renderTeams = function () {
+
+        originalRenderTeams();
+
+        $('teamAssignmentControls').hidden = true;
+
+        $('teamAdminGrid').hidden = true;
+
+        $('teamBalancePanel').hidden = true;
+
+        renderEditor();
+
+    };
+
+})();
