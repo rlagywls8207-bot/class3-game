@@ -6221,3 +6221,131 @@ setInterval(installAuditLogButton, 1000);
     setInterval(updateFlagGameLink, 2000);
 
 })();
+
+// ========================================
+// 현재 팀 구성에서 수동 편성
+// ========================================
+
+(() => {
+
+    const controls = document.getElementById(
+        'teamAssignmentControls'
+    );
+
+    if (!controls) return;
+
+    if (
+        document.getElementById(
+            'manualTeamEditButton'
+        )
+    ) return;
+
+    const button = document.createElement('button');
+
+    button.id = 'manualTeamEditButton';
+
+    button.type = 'button';
+
+    button.textContent = '현재 팀 수동 수정';
+
+    button.style.cssText = `
+        padding:12px 16px;
+        background:#2563eb;
+        color:#ffffff;
+        border:1px solid #60a5fa;
+        border-radius:10px;
+        font-weight:700;
+    `;
+
+    controls.appendChild(button);
+
+    button.addEventListener('click', async () => {
+
+        await runButton(
+
+            'manualTeamEditButton',
+
+            async () => {
+
+                const data = await loadTeamData();
+
+                if (data.locked) {
+
+                    throw new Error(
+                        '팀 편성 잠금을 먼저 해제해주세요.'
+                    );
+
+                }
+
+                if (data.students.length !== 28) {
+
+                    throw new Error(
+                        '전체 학생 수가 28명이 아닙니다.'
+                    );
+
+                }
+
+                const valid = [1, 2, 3, 4].every(
+                    teamId =>
+
+                        data.students.filter(
+                            s => Number(s.team_id) === teamId
+                        ).length === 7
+
+                );
+
+                if (!valid) {
+
+                    throw new Error(
+                        '팀별 인원이 7명이 아닙니다. ' +
+                        '자동 편성을 먼저 실행해주세요.'
+                    );
+
+                }
+
+                if (
+                    state.proposedTeams &&
+                    !confirm(
+                        '현재 편성 중인 내용을 취소하고 ' +
+                        '기존 팀 구성부터 다시 수정할까요?'
+                    )
+                ) return;
+
+                state.proposedTeams = data.students.map(
+                    student => ({
+
+                        ...student,
+
+                        id: Number(student.id),
+
+                        proposed_team: Number(
+                            student.team_id
+                        ),
+
+                        estimated: student.stats.some(
+                            value =>
+                                !Number.isFinite(value) ||
+                                value < 1 ||
+                                value > 10
+                        )
+
+                    })
+                );
+
+                state.swapTarget = null;
+
+                state.balanceError = null;
+
+                renderTeams();
+
+                toast(
+                    '교환할 학생 두 명을 선택해주세요.'
+                );
+
+            }
+
+        );
+
+    });
+
+})();
