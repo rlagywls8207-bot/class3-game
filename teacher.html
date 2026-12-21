@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10141e">
+
+<title>3반게임 · 선생님</title>
+
+<style>
+
+:root {
+    color-scheme: dark;
+    --bg: #10141e;
+    --panel: #1b2230;
+    --border: #343e50;
+    --text: #f1f4fa;
+    --muted: #9da9bc;
+}
+
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    margin: 0;
+    font-family: system-ui, "Noto Sans KR", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+}
+
+button {
+    font: inherit;
+    color: inherit;
+    background: #252e3e;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    touch-action: manipulation;
+    min-height: 44px;
+    padding: 10px;
+}
+
+button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+button:active:not(:disabled) {
+    transform: scale(.97);
+}
+
+button[aria-pressed="true"] {
+    background: #174b3a;
+    border-color: #46d29b;
+    color: #b5f9dc;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+#app {
+    height: 100dvh;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    overflow: hidden;
+}
+
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+}
+
+header h1 {
+    font-size: clamp(18px, 2.1vw, 27px);
+    margin: 0;
+}
+
+header nav {
+    display: flex;
+    gap: 6px;
+}
+
+header button {
+    font-size: 13px;
+}
+
+main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    min-height: 0;
+}
+
+/* 왼쪽 학생 명단 */
+
+aside {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    min-height: 0;
+    border-right: 1px solid var(--border);
+    background: var(--panel);
+}
+
+.rosterHead {
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.rosterHead strong {
+    font-size: 17px;
+}
+
+#roster {
+    overflow-y: auto;
+    min-height: 0;
+    padding: 0 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.student {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+    flex-shrink: 0;
+    min-height: 48px;
+    padding: 10px;
+    border-left: 4px solid var(--team);
+}
+
+.student strong {
+    overflow-wrap: anywhere;
+}
+
+.student small {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.student .number {
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+}
+
+/* 하단 팀 선택 */
+
+.teamControls {
+    padding: 10px;
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+}
+
+.teamControls button {
+    font-size: 13px;
+    border-top: 3px solid var(--team, var(--border));
+    padding: 8px 4px;
+}
+
+/* 오른쪽 점수 입력 */
+
+section.right {
+    overflow-y: auto;
+    min-height: 0;
+    padding: clamp(12px, 2.5vw, 30px);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.amountPanel {
+    padding: 15px 18px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+}
+
+.label {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.amount {
+    text-align: right;
+    font-size: clamp(36px, 7vw, 76px);
+    font-weight: 800;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.amount span {
+    font-size: .35em;
+    color: var(--muted);
+}
+
+/* 키패드 */
+
+.presets {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+}
+
+.keypad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.keypad button {
+    font-size: clamp(20px, 3vw, 36px);
+    font-weight: 700;
+    min-height: clamp(45px, 8vh, 88px);
+}
+
+#preview {
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--muted);
+}
+
+.actions {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 8px;
+}
+
+.actions button {
+    font-weight: 700;
+    min-height: 56px;
+}
+
+#award {
+    background: #526dd0;
+    border-color: #819bff;
+    color: #fff;
+    font-size: 18px;
+}
+
+#undo {
+    border-color: #9b6060;
+    color: #ffb1b1;
+}
+
+#notice {
+    min-height: 22px;
+    margin: 0;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+#notice.error {
+    color: #ff9999;
+}
+
+#notice.ok {
+    color: #65e2ad;
+}
+
+/* 최근 기록 */
+
+.history {
+    border-top: 1px solid var(--border);
+    padding-top: 13px;
+}
+
+.history h2 {
+    font-size: 15px;
+    margin: 0 0 10px;
+}
+
+.record {
+    border-bottom: 1px solid var(--border);
+    padding: 8px 0;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.record strong {
+    color: var(--text);
+}
+
+.record.canceled {
+    opacity: .6;
+}
+
+#loading {
+    padding: 24px;
+}
+
+/* 작은 화면 */
+
+@media (max-width: 600px) {
+
+    header {
+        padding: 9px;
+    }
+
+    header nav {
+        gap: 4px;
+    }
+
+    header button {
+        padding: 8px;
+        font-size: 11px;
+    }
+
+    .rosterHead {
+        padding: 9px 5px;
+        flex-wrap: wrap;
+    }
+
+    .rosterHead strong {
+        font-size: 13px;
+    }
+
+    #roster {
+        padding: 0 5px;
+    }
+
+    .student {
+        grid-template-columns: 19px minmax(0, 1fr);
+        gap: 3px;
+        padding: 7px 4px;
+        font-size: 12px;
+    }
+
+    .student small {
+        grid-column: 2;
+    }
+
+    .teamControls {
+        padding: 5px;
+        gap: 4px;
+    }
+
+    .teamControls button {
+        font-size: 11px;
+        min-height: 39px;
+    }
+
+    section.right {
+        padding: 9px;
+        gap: 9px;
+    }
+
+    .actions {
+        grid-template-columns: 1fr;
+    }
+
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="loading" role="status">
+    선생님 화면을 불러오는 중입니다.
+</div>
+
+<div id="app" hidden>
+
+    <header>
+
+        <h1>선생님 점수 지급</h1>
+
+        <nav>
+            <button id="refresh">새로고침</button>
+            <button id="logout">로그아웃</button>
+        </nav>
+
+    </header>
+
+    <main>
+
+        <!-- 왼쪽 학생 명단 -->
+
+        <aside>
+
+            <div class="rosterHead">
+
+                <strong>학생 명단</strong>
+
+                <span id="selectedCount" class="label">
+                    0명
+                </span>
+
+            </div>
+
+            <div id="roster"></div>
+
+            <div
+                class="teamControls"
+                id="teamControls">
+            </div>
+
+        </aside>
+
+        <!-- 오른쪽 점수 입력 -->
+
+        <section class="right">
+
+            <div class="amountPanel">
+
+                <div class="label">
+                    학생 1인당 지급 포인트
+                </div>
+
+                <div class="amount">
+
+                    <strong id="amount">0</strong>
+
+                    <span>P</span>
+
+                </div>
+
+            </div>
+
+            <div
+                class="presets"
+                id="presets">
+            </div>
+
+            <div
+                class="keypad"
+                id="keypad">
+            </div>
+
+            <div
+                id="preview"
+                aria-live="polite">
+            </div>
+
+            <div class="actions">
+
+                <button id="award" disabled>
+                    점수 지급
+                </button>
+
+                <button id="undo" disabled>
+                    최근 지급 취소
+                </button>
+
+            </div>
+
+            <p
+                id="notice"
+                role="status"
+                aria-live="polite">
+            </p>
+
+            <div class="history">
+
+                <h2>최근 지급 기록</h2>
+
+                <div id="history"></div>
+
+            </div>
+
+            <div class="label">
+                3반게임 · Hyojin
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+<script type="module">
+
+import { supabase } from './js/config.js';
+
+import {
+    requireRole,
+    logout,
+    watchAuth
+} from './js/auth.js';
+
+
+// ========================================
+// 01. 기본 설정
+// ========================================
+
+const $ = id => document.getElementById(id);
+
+const selected = new Set();
+
+const colors = {
+    1: '#f47777',
+    2: '#689bff',
+    3: '#45d49b',
+    4: '#e9bd65'
+};
+
+let students = [];
+let teams = [];
+let history = [];
+
+let digits = '';
+let busy = false;
+let ready = false;
+let pending = null;
+
+const esc = x => String(x ?? '').replace(
+    /[&<>"']/g,
+    c => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    }[c])
+);
+
+const fmt = x =>
+    Number(x).toLocaleString('ko-KR');
+
+const teamOf = id =>
+    teams.find(t => t.id === id);
+
+const amount = () =>
+    Number(digits || 0);
+
+const latest = () =>
+    history.find(h => !h.canceled_at);
+
+const chosen = () =>
+    students.filter(s =>
+        selected.has(s.id) &&
+        s.team_id != null
+    );
+
+const affected = () =>
+    [...new Set(
+        chosen().map(s => s.team_id)
+    )];
+
+
+// ========================================
+// 02. 공통 처리
+// ========================================
+
+function message(text, error = false) {
+
+    $('notice').textContent = text;
+
+    $('notice').className =
+        error ? 'error' : 'ok';
+
+}
+
+async function rpc(name, args = {}) {
+
+    const { data, error } =
+        await supabase.rpc(name, args);
+
+    if (error) {
+
+        throw new Error(error.message);
+
+    }
+
+    return data;
+
+}
+
+function invalidate() {
+
+    pending = null;
+
+}
+
+
+// ========================================
+// 03. 선택 화면 및 점수 갱신
+// ========================================
+
+function update() {
+
+    $('amount').textContent =
+        fmt(amount());
+
+    $('selectedCount').textContent =
+        selected.size + '명';
+
+    const n = chosen().length;
+    const t = affected().length;
+    const p = amount();
+
+    $('preview').innerHTML = n
+
+        ? '개인: ' + n + '명 × ' +
+          fmt(p) + 'P = <strong>' +
+          fmt(n * p) + 'P</strong><br>' +
+          '팀: ' + t + '개 팀 각각 +' +
+          fmt(p) + 'P · 승리 +1회'
+
+        : '왼쪽에서 지급할 학생을 선택하세요.';
+
+    $('award').disabled =
+        busy || !ready || n === 0 || p === 0;
+
+    $('undo').disabled =
+        busy || !ready || !latest();
+
+    $('refresh').disabled = busy;
+
+    $('logout').disabled = busy;
+
+    document.querySelectorAll('[data-student]')
+        .forEach(b => {
+
+            b.disabled =
+                busy ||
+                !ready ||
+                b.dataset.eligible === 'false';
+
+            b.setAttribute(
+                'aria-pressed',
+                String(
+                    selected.has(
+                        Number(b.dataset.student)
+                    )
+                )
+            );
+
+        });
+
+    document.querySelectorAll('[data-team]')
+        .forEach(b => {
+
+            const ids = students
+                .filter(s =>
+                    s.team_id ===
+                    Number(b.dataset.team)
+                )
+                .map(s => s.id);
+
+            b.disabled =
+                busy || !ready || !ids.length;
+
+            b.setAttribute(
+                'aria-pressed',
+                String(
+                    ids.length > 0 &&
+                    ids.every(id => selected.has(id))
+                )
+            );
+
+        });
+
+    document.querySelectorAll(
+        '[data-key], [data-preset], [data-select]'
+    ).forEach(b => {
+
+        b.disabled = busy || !ready;
+
+    });
+
+}
+
+
+// ========================================
+// 04. 학생 명단 및 팀 버튼
+// ========================================
+
+function render() {
+
+    $('roster').innerHTML = students.map(s => `
+
+        <button
+            class="student"
+            data-student="${s.id}"
+            data-eligible="${s.team_id != null}"
+            style="--team:${colors[s.team_id] || '#555'}"
+            aria-pressed="false">
+
+            <span class="number">
+
+                ${String(s.id).padStart(2, '0')}
+
+            </span>
+
+            <strong>
+
+                ${esc(s.name)}
+
+            </strong>
+
+            <small>
+
+                ${esc(teamOf(s.team_id)?.name || '미배정')}
+
+            </small>
+
+        </button>
+
+    `).join('');
+
+    $('teamControls').innerHTML = teams.map(t => `
+
+        <button
+            data-team="${t.id}"
+            aria-pressed="false"
+            style="--team:${colors[t.id] || '#555'}">
+
+            ${t.id}팀
+
+            <br>
+
+            ${esc(t.name)}
+
+        </button>
+
+    `).join('') + `
+
+        <button data-select="all">
+            전체 선택
+        </button>
+
+        <button data-select="clear">
+            선택 해제
+        </button>
+
+    `;
+
+    $('history').innerHTML = history.length
+
+        ? history.map(h => {
+
+            const date = new Date(
+                h.created_at
+            ).toLocaleString('ko-KR', {
+                timeZone: 'Asia/Seoul',
+                month: 'numeric',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            return `
+
+                <div class="record ${
+                    h.canceled_at ? 'canceled' : ''
+                }">
+
+                    <strong>
+
+                        ${fmt(h.amount)}P
+
+                        · ${h.student_count}명
+
+                        · ${h.team_count}팀
+
+                        ${h.canceled_at ? ' · 취소됨' : ''}
+
+                    </strong>
+
+                    · ${esc(date)}
+
+                    <div>
+
+                        ${esc(h.student_names)}
+
+                    </div>
+
+                </div>
+
+            `;
+
+        }).join('')
+
+        : '<div class="label">아직 지급 기록이 없습니다.</div>';
+
+    update();
+
+}
+
+
+// ========================================
+// 05. 데이터 불러오기
+// ========================================
+
+async function reload() {
+
+    const data = await rpc(
+        'teacher_award_state'
+    );
+
+    students = data.students;
+
+    teams = data.teams;
+
+    history = data.history;
+
+    for (const id of selected) {
+
+        if (!students.some(s =>
+            s.id === id &&
+            s.team_id != null
+        )) {
+
+            selected.delete(id);
+
+        }
+
+    }
+
+    ready = true;
+
+    render();
+
+}
+
+async function run(action) {
+
+    if (busy) return;
+
+    busy = true;
+
+    update();
+
+    try {
+
+        await action();
+
+    } catch (error) {
+
+        message(error.message, true);
+
+    } finally {
+
+        busy = false;
+
+        update();
+
+    }
+
+}
+
+
+// ========================================
+// 06. 키패드 생성
+// ========================================
+
+$('presets').innerHTML = [
+    10, 25, 50, 100
+].map(n => `
+
+    <button data-preset="${n}">
+        ${n}P
+    </button>
+
+`).join('');
+
+$('keypad').innerHTML = [
+    '1', '2', '3',
+    '4', '5', '6',
+    '7', '8', '9',
+    'C', '0', '⌫'
+].map(k => `
+
+    <button data-key="${k}">
+
+        ${k}
+
+    </button>
+
+`).join('');
+
+
+// ========================================
+// 07. 선택 및 키패드 조작
+// ========================================
+
+document.addEventListener('click', e => {
+
+    const b = e.target.closest('button');
+
+    if (!b || b.disabled || busy) return;
+
+    const d = b.dataset;
+
+    if (d.student) {
+
+        const id = Number(d.student);
+
+        if (selected.has(id)) {
+
+            selected.delete(id);
+
+        } else {
+
+            selected.add(id);
+
+        }
+
+    } else if (d.team) {
+
+        const ids = students
+            .filter(s => s.team_id === Number(d.team))
+            .map(s => s.id);
+
+        const all = ids.every(id =>
+            selected.has(id)
+        );
+
+        ids.forEach(id => {
+
+            if (all) {
+
+                selected.delete(id);
+
+            } else {
+
+                selected.add(id);
+
+            }
+
+        });
+
+    } else if (d.select) {
+
+        selected.clear();
+
+        if (d.select === 'all') {
+
+            students
+                .filter(s => s.team_id != null)
+                .forEach(s => selected.add(s.id));
+
+        }
+
+    } else if (d.preset) {
+
+        digits = d.preset;
+
+    } else if (d.key) {
+
+        if (d.key === 'C') {
+
+            digits = '';
+
+        } else if (d.key === '⌫') {
+
+            digits = digits.slice(0, -1);
+
+        } else if (digits.length < 6) {
+
+            digits = (digits + d.key)
+                .replace(/^0+(?=\d)/, '');
+
+        }
+
+    } else {
+
+        return;
+
+    }
+
+    invalidate();
+
+    update();
+
+});
+
+
+// ========================================
+// 08. 포인트 지급
+// ========================================
+
+$('award').onclick = () => run(async () => {
+
+    const ids = chosen()
+        .map(s => s.id)
+        .sort((a, b) => a - b);
+
+    const p = amount();
+
+    const n = affected().length;
+
+    if (!ids.length || p <= 0) return;
+
+    if (!confirm(
+
+        ids.length + '명에게 각각 ' +
+
+        fmt(p) + 'P를 지급할까요?\n' +
+
+        n + '팀에 팀별 ' +
+
+        fmt(p) + 'P와 승리 1회가 반영됩니다.'
+
+    )) return;
+
+    const key = JSON.stringify([ids, p]);
+
+    if (pending?.key !== key) {
+
+        pending = {
+            key,
+            id: crypto.randomUUID()
+        };
+
+    }
+
+    await rpc(
+        'teacher_award_create',
+        {
+            p_id: pending.id,
+            p_students: ids,
+            p_amount: p
+        }
+    );
+
+    pending = null;
+
+    selected.clear();
+
+    digits = '';
+
+    ready = false;
+
+    update();
+
+    message('지급 완료!');
+
+    try {
+
+        await reload();
+
+    } catch (error) {
+
+        message(
+            '지급 완료. 기록 조회 실패: 새로고침을 눌러주세요.',
+            true
+        );
+
+    }
+
+});
+
+
+// ========================================
+// 09. 최근 지급 취소
+// ========================================
+
+$('undo').onclick = () => run(async () => {
+
+    const h = latest();
+
+    if (!h) return;
+
+    if (!confirm(
+
+        h.student_count +
+
+        '명에게 각각 ' +
+
+        h.amount +
+
+        'P를 지급한 최근 기록을 취소할까요?\n' +
+
+        '팀 점수와 승리 횟수도 함께 되돌립니다.'
+
+    )) return;
+
+    await rpc(
+        'teacher_award_cancel',
+        {
+            p_id: h.id
+        }
+    );
+
+    ready = false;
+
+    update();
+
+    message('최근 지급을 취소했습니다.');
+
+    try {
+
+        await reload();
+
+    } catch (error) {
+
+        message(
+            '취소 완료. 기록 조회 실패: 새로고침을 눌러주세요.',
+            true
+        );
+
+    }
+
+});
+
+
+// ========================================
+// 10. 새로고침 및 로그아웃
+// ========================================
+
+$('refresh').onclick = () => run(async () => {
+
+    await reload();
+
+    message('최신 명단과 기록을 불러왔습니다.');
+
+});
+
+$('logout').onclick = () => run(async () => {
+
+    if (confirm('로그아웃할까요?')) {
+
+        await logout();
+
+    }
+
+});
+
+
+// ========================================
+// 11. 초기 실행
+// ========================================
+
+async function init() {
+
+    try {
+
+        const profile =
+            await requireRole(['admin']);
+
+        if (!profile) return;
+
+        watchAuth();
+
+        await reload();
+
+        $('loading').hidden = true;
+
+        $('app').hidden = false;
+
+    } catch (error) {
+
+        $('loading').textContent =
+            error.message +
+            ' · 페이지를 새로고침하세요.';
+
+    }
+
+}
+
+init();
+
+</script>
+
+</body>
+</html>
