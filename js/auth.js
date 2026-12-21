@@ -150,19 +150,39 @@ export async function getSession() {
 }
 
 
-// =========================================
-// 역할별 화면 이동
-// =========================================
+export async function redirectByRole(role) {
 
-export function redirectByRole(role) {
+    let page = ROLE_PAGES[role] || './index.html';
 
-    const page = ROLE_PAGES[role];
+    if (role === 'admin') {
 
-    if (!page) {
+        try {
 
-        window.location.replace('./index.html');
+            const session = await getSession();
 
-        return;
+            const { data: email } = await supabase.rpc(
+                'resolve_login_email',
+                {
+                    p_login: '최성훈'
+                }
+            );
+
+            if (
+                session?.user?.email &&
+                email &&
+                session.user.email.toLowerCase() ===
+                String(email).toLowerCase()
+            ) {
+
+                page = './teacher.html';
+
+            }
+
+        } catch (error) {
+
+            console.error(error);
+
+        }
 
     }
 
