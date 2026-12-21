@@ -99,9 +99,9 @@ export async function login(loginId, password) {
 
     }
 
-    redirectByRole(profile.role);
+    await redirectByRole(profile.role, loginName);
 
-    return profile;
+return profile;
 
 }
 
@@ -150,31 +150,44 @@ export async function getSession() {
 }
 
 
-export async function redirectByRole(role) {
+export async function redirectByRole(role, loginName = '') {
 
     let page = ROLE_PAGES[role] || './index.html';
 
     if (role === 'admin') {
 
+        let isTeacher = loginName === '최성훈';
+
         try {
 
             const session = await getSession();
 
-            const { data: email } = await supabase.rpc(
-                'resolve_login_email',
-                {
-                    p_login: '최성훈'
+            const userId = session?.user?.id;
+
+            const key = 'class3-teacher-user-id';
+
+            if (userId) {
+
+                if (loginName) {
+
+                    if (isTeacher) {
+
+                        localStorage.setItem(key, userId);
+
+                    } else if (
+                        localStorage.getItem(key) === userId
+                    ) {
+
+                        localStorage.removeItem(key);
+
+                    }
+
+                } else {
+
+                    isTeacher =
+                        localStorage.getItem(key) === userId;
+
                 }
-            );
-
-            if (
-                session?.user?.email &&
-                email &&
-                session.user.email.toLowerCase() ===
-                String(email).toLowerCase()
-            ) {
-
-                page = './teacher.html';
 
             }
 
@@ -184,12 +197,17 @@ export async function redirectByRole(role) {
 
         }
 
+        if (isTeacher) {
+
+            page = './teacher.html';
+
+        }
+
     }
 
     window.location.replace(page);
 
 }
-
 
 // =========================================
 // 화면 접근 권한 확인
