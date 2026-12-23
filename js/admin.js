@@ -7029,3 +7029,50 @@ setInterval(installAuditLogButton, 1000);
     };
 
 })();
+
+// ========================================
+// 게임 바로 시작하기 버튼
+// ========================================
+
+(() => {
+
+    const grid = document.querySelector(
+        '#page-home .management-grid'
+    );
+
+    if (!grid) return;
+
+    if (document.getElementById('quickGameStart')) return;
+
+    const link = document.createElement('a');
+
+    link.id = 'quickGameStart';
+
+    link.href = 'https://quiz-gameboard-pw-v2.baze.cloud/';
+
+    link.target = '_blank';
+
+    link.rel = 'noopener noreferrer';
+
+    link.textContent = '▶ 게임 바로 시작하기';
+
+    link.style.cssText = `
+        grid-column:1 / -1;
+        width:100%;
+        min-height:130px;
+        box-sizing:border-box;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        background:#526dd0;
+        color:#ffffff;
+        border:1px solid #819bff;
+        border-radius:12px;
+        font-size:22px;
+        font-weight:800;
+        text-decoration:none;
+    `;
+
+    grid.prepend(link);
+
+})();
